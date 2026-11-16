@@ -1,4 +1,4 @@
-import ActivityFeed from "@/components/Feed/ActivityFeed"
+import ActivityFeed from "@/components/feed/ActivityFeed"
 import { useState, useEffect } from "react"
 import { useAuth } from "@/context/AuthContext"
 import { userAPI } from "@/services/api"
