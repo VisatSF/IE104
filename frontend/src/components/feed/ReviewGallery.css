@@ -1,0 +1,32 @@
+.review-gallery-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: white;
+  background: rgb(35 38 42 / 72%);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
+  cursor: pointer;
+}
+.review-gallery-arrow:hover:not(:disabled) { background: rgb(35 38 42 / 92%); }
+.review-gallery-arrow:disabled { opacity: .3; cursor: default; }
+.review-gallery-arrow:focus-visible { outline: 3px solid #f8d65a; outline-offset: 3px; }
+.review-photo-dialog {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 56px 4vw 24px;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+}
+.review-photo-dialog[open] { display: flex; align-items: center; justify-content: center; }
+.review-photo-dialog::backdrop { background: rgb(65 70 78 / 42%); }

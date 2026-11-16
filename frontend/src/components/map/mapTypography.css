@@ -1,0 +1,23 @@
+.map-search-panel {
+  font-family: var(--font-sans, "Plus Jakarta Sans"), "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-variant-numeric: tabular-nums;
+}
+.map-search-panel :is(h1, h2, h3, button, input, select, summary) {
+  font-family: inherit;
+}
+.map-search-panel input::placeholder { letter-spacing: 0; }
+.map-search-panel summary::marker { color: rgb(12 62 112 / 55%); font-size: 11px; }
+.map-search-panel :is(button, input, select, summary):focus-visible {
+  outline: 2px solid #f4d35e;
+  outline-offset: 3px;
+}
+
+.map-search-panel .map-search-bar:focus-within {
+  outline: 2px solid #f4d35e;
+  outline-offset: 3px;
+}
+.map-search-panel .map-search-bar input:focus-visible { outline: none; }

@@ -1,0 +1,59 @@
+import { useState } from "react"
+import { restaurantAPI } from "@/services/api"
+
+// Verified replacement supplied for the expired BROS KOREA photo.
+const imageReplacements = new Map([
+  ["https://lh3.googleusercontent.com/gps-cs-s/ANWiy9SRRNNv9VRuIUPFZWgQeclF8Chv78akb9rswx_yJrYaUhV015fD-jM2Xz-cTC6kJtiMW4En14ZNQTjYOjrD40F_1rKHa6c3p4SFJxGHv8L5qvLHqa93Eu6V9KEMevwsDOCnVl4F=w408-h725-k-no",
+    "https://lh3.googleusercontent.com/grass-cs/AABkmLezAV9vBRavB8IFRozO271smt1d9rYAFqhsIL-i9DOC05p92LqAi0SM1yzrJvW8E4MFNAAj_f-qoDR1vBAoJapfPDlCIUlGvgpjthqJm0gnH1MMUXUisFEBy-ScutF-OONU21Je=w800-h600-k-no"],
+])
+
+// Reset failed candidates when a card receives a different restaurant/image.
+export default function RestaurantImage(props) {
+  const src = imageReplacements.get(props.src) || props.src
+  return <ImageCandidates key={`${props.restaurantId}:${src}`} {...props} src={src} />
+}
+
+function ImageCandidates({ restaurantId, src, alt, className }) {
+  const [candidates, setCandidates] = useState(src ? [src] : [])
+  const [index, setIndex] = useState(0)
+  const [requested, setRequested] = useState(false)
+  const [loading, setLoading] = useState(false)
+
+  const handleError = async () => {
+    if (index + 1 < candidates.length) {
+      setIndex(index + 1)
+      return
+    }
+    if (!requested && restaurantId) {
+      setRequested(true)
+      setLoading(true)
+      try {
+        const response = await restaurantAPI.getById(restaurantId)
+        const restaurant = response.data?.restaurant
+        const alternatives = [...new Set([
+          restaurant?.image_url,
+          ...(restaurant?.reviews || []).flatMap(review => review.images || []),
+        ])].filter(url => typeof url === "string" && url.trim() && !candidates.includes(url)).slice(0, 5)
+        if (alternatives.length) {
+          setCandidates(alternatives)
+          setIndex(0)
+          return
+        }
+      } catch {
+        // The card remains usable even if both the image and detail request fail.
+      } finally {
+        setLoading(false)
+      }
+    }
+    setIndex(candidates.length)
+  }
+
+  if (loading || !candidates[index]) {
+    return <div role="img" aria-label={`Ảnh ${alt} chưa khả dụng`} className={`${className} flex items-center justify-center bg-beige text-xs text-regal-navy/60`}>
+      {loading ? "Đang tải ảnh khác…" : "Chưa có ảnh khả dụng"}
+    </div>
+  }
+
+  return <img src={candidates[index]} alt={alt} className={className}
+    loading="lazy" onError={handleError} />
+}

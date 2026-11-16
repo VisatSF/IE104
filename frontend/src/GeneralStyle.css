@@ -1,0 +1,121 @@
+@import url("https://fonts.googleapis.com/css2?family=Montserrat+Alternates:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
+
+@import "tailwindcss";
+
+@theme {
+  /* Fonts */
+  --font-heading: "Montserrat Alternates", serif;
+  --font-sans: "Plus Jakarta Sans", sans-serif;
+
+  /* Brand */
+  --color-regal-navy: #083D77;
+  --color-beige: #EBEBD3;
+  --color-royal-gold: #F4D35E;
+  --color-sandy-brown: #EE964B;
+  --color-tomato: #F95738;
+
+  /* Shadcn */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-destructive: var(--destructive);
+
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+::-webkit-scrollbar {
+  width: 7px; /* Độ rộng thanh cuộn */
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent; /* Nền thanh cuộn */
+}
+
+::-webkit-scrollbar-thumb {
+  background: #EE964B; /* Màu Sandy Brown (hoặc đổi thành #083D77 / #F95738) */
+  border-radius: 8px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #F95738; /* Màu Tomato khi di chuột vào */
+  cursor: pointer;
+}
+
+:root {
+  --background: #EBEBD3;
+  --foreground: #083D77;
+
+  --card: #ffffff;
+  --card-foreground: #083D77;
+
+  --popover: #ffffff;
+  --popover-foreground: #083D77;
+
+  --primary: #F95738;
+  --primary-foreground: #ffffff;
+
+  --secondary: #EE964B;
+  --secondary-foreground: #083D77;
+
+  --muted: #f3f0df;
+  --muted-foreground: #53657a;
+
+  --accent: #F4D35E;
+  --accent-foreground: #083D77;
+
+  --destructive: #F95738;
+
+  --border: #d9d6bd;
+  --input: #d9d6bd;
+  --ring: #F95738;
+
+  --radius: 0.625rem;
+}
+
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply font-sans;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+  }
+}
+
+
+/* Ẩn logo/chữ Mapbox mặc định ở góc dưới bản đồ */
+.mapboxgl-map a.mapboxgl-ctrl-logo,
+.mapboxgl-map .mapboxgl-ctrl-logo,
+.mapboxgl-map .mapboxgl-ctrl:has(> .mapboxgl-ctrl-logo) {
+  display: none !important;
+}
