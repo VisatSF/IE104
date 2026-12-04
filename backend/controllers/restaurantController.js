@@ -45,11 +45,13 @@ function saveDiskSnapshot(compressed) {
 
 const mapCache = createAsyncCache({ loadTimeoutMs: 30000, ttl: 600000 });
 const searchCache = createAsyncCache({ loadTimeoutMs: 8000, ttl: 600000 });
+const searchTotalCache = createAsyncCache({ ttl: 60000, maxEntries: 128 });
 const featuredCache = createAsyncCache({ ttl: 600000, maxEntries: 64 });
 let featuredTotalCache = { value: 0, expires: 0 };
 const detailCache = createAsyncCache({ ttl: 300000, maxEntries: 500 });
 
 export function invalidateRestaurantCache(id) {
+  searchTotalCache.clear();
   if (id) {
     detailCache.delete(String(id));
   }
@@ -156,8 +158,11 @@ export const getRestaurants = async (req, res) => {
       sortOption = { rating: -1, total_reviews: -1 };
     }
 
+    const countKey = JSON.stringify(query, (_key, value) =>
+      value instanceof RegExp ? value.toString() : value
+    );
     const [total, restaurants] = await Promise.all([
-      Restaurant.countDocuments(query),
+      searchTotalCache(countKey, () => Restaurant.countDocuments(query)),
       Restaurant.find(query).sort(sortOption).skip(skip).limit(limit),
     ]);
 
