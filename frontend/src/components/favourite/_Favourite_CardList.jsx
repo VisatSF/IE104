@@ -10,14 +10,18 @@ const filters = [
 
 function renderEmptyRow(label) {
 	return (
-		<div className="flex min-h-28 items-center justify-between gap-4 px-5 py-4 bg-beige/35 border border-dashed border-regal-navy/15 rounded-xl">
+		<div className="flex items-center justify-between min-h-28 gap-4 px-5 py-4 bg-beige/35
+			border border-dashed border-regal-navy/15 rounded-xl">
 			<div className="flex items-center gap-3">
 				<span className="flex size-9 items-center justify-center text-tomato bg-white rounded-full">
 					<Bookmark className="size-4" />
 				</span>
 				<p className="text-sm font-semibold text-regal-navy/60">Chưa có {label} nào được lưu.</p>
 			</div>
-			<Link to="/search" className="inline-flex shrink-0 items-center gap-1 text-xs font-extrabold text-tomato hover:text-regal-navy">
+			<Link
+				to="/search"
+				className="inline-flex shrink-0 items-center gap-1 text-xs font-extrabold text-tomato hover:text-regal-navy"
+			>
 				Khám phá <ChevronRight className="size-4" />
 			</Link>
 		</div>
@@ -25,6 +29,7 @@ function renderEmptyRow(label) {
 }
 
 function renderCardGrid(items, selectedKey, onSelect, onToggleSave, twoRows = false) {
+	// Tạo tối đa hai hàng và đặt từng card đúng cột để cuộn ngang ổn định.
 	return (
 		<div
 			className={`grid grid-flow-col gap-x-5 gap-y-4 overflow-x-auto px-1 pb-4
@@ -36,6 +41,7 @@ function renderCardGrid(items, selectedKey, onSelect, onToggleSave, twoRows = fa
 		>
 			{items.map((item, index) => {
 				const key = `${item.kind}:${item.id}`
+				// Phân bổ vị trí theo từng cột khi bật chế độ hai hàng.
 				const gridPosition = twoRows
 					? index < 3
 						? { gridColumnStart: index + 1, gridRowStart: 1 }
@@ -64,6 +70,7 @@ function renderCardGrid(items, selectedKey, onSelect, onToggleSave, twoRows = fa
 }
 
 export default function _Favourite_CardList({ filter, onFilterChange, counts, restaurants, posts, selectedKey, onSelect, onToggleSave }) {
+	// Chọn nguồn dữ liệu theo bộ lọc và xác định trạng thái danh sách trống.
 	const items = filter === "restaurant" ? restaurants : posts
 	const isEmpty = !items.length
 

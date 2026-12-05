@@ -1,11 +1,14 @@
 import { ChevronLeft, ChevronRight } from "lucide-react"
 
 const Pagination = ({ totalItems, itemsPerPage = 6, currentPage, onPageChange }) => {
+    // Tính phạm vi mục và danh sách số trang cho trang hiện tại.
     const pageCount = Math.ceil(totalItems / itemsPerPage)
-    if (pageCount <= 1) return null
     const firstItem = (currentPage - 1) * itemsPerPage + 1
     const lastItem = Math.min(currentPage * itemsPerPage, totalItems)
     const pages = Array.from({ length: pageCount }, (_, index) => index + 1)
+
+    // Ẩn điều khiển phân trang khi toàn bộ kết quả vừa một trang.
+    if (pageCount <= 1) return null
 
     return (
         <nav    

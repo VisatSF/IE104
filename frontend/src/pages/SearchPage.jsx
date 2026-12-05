@@ -5,63 +5,78 @@ import _Search_CardList from "@/components/search/_Search_CardList"
 import { useSearchRes } from "../hooks/useSearchRes"
 
 const SearchPage = () => {
-    const {
-        // Dùng cho Thanh tìm kiếm (Search Bar)
-        query, setQuery, sort, setSort,
+  // Lấy trạng thái và sự kiện tìm kiếm từ hook để chuyển cho các phần giao diện.
+  const {
+    // Thanh tìm kiếm.
+    query,
+    setQuery,
+    sort,
+    setSort,
 
-        // Dùng cho Bộ lọc (Search Filter)
-        categoryList, districtList, categories, districts,
-        rating, photos,
-        handleCategoryToggle, handleDistrictToggle, setRating, setPhotos,
+    // Bộ lọc.
+    categoryList,
+    districtList,
+    categories,
+    districts,
+    rating,
+    photos,
+    handleCategoryToggle,
+    handleDistrictToggle,
+    setRating,
+    setPhotos,
 
-        // Dùng cho Danh sách hiển thị (Search CardList)
-        resCount, resPerPage, 
-        pageCount, pageStart, currentPage, setCurrentPage,
-        loading,
+    // Danh sách và phân trang.
+    resCount,
+    resPerPage,
+    pageCount,
+    pageStart,
+    currentPage,
+    setCurrentPage,
+    loading,
 
-        // Dùng để xóa bộ lọc
-        clearFilters
-    } = useSearchRes()
+    // Xóa toàn bộ bộ lọc.
+    clearFilters,
+  } = useSearchRes()
 
-    return (
-        <main className="mx-auto px-8 max-w-7xl">
-            <_Search_Header />
+  return (
+    <main className="max-w-7xl mx-auto px-8">
+      <_Search_Header />
 
-            <_Search_Bar
-                query={query}
-                onQueryChange={setQuery}
-                sortValue={sort}
-                onSortChange={setSort}
-            />
+      <_Search_Bar
+        query={query}
+        onQueryChange={setQuery}
+        sortValue={sort}
+        onSortChange={setSort}
+      />
 
-            <div className="flex gap-14 mt-36">
-                <_Search_Filter
-                    categoryList={categoryList}
-                    districtList={districtList}
-                    categories={categories}
-                    districts={districts}
-                    rating={rating}
-                    photos={photos}
-                    onCategoryToggle={handleCategoryToggle}
-                    onDistrictToggle={handleDistrictToggle}
-                    onChangeRating={setRating}
-                    onChangePhotos={setPhotos}
-                    onClearFilters={clearFilters}
-                />
+      <div className="flex gap-14 mt-36">
+        <_Search_Filter
+          categoryList={categoryList}
+          districtList={districtList}
+          categories={categories}
+          districts={districts}
+          rating={rating}
+          photos={photos}
+          onCategoryToggle={handleCategoryToggle}
+          onDistrictToggle={handleDistrictToggle}
+          onChangeRating={setRating}
+          onChangePhotos={setPhotos}
+          onClearFilters={clearFilters}
+        />
 
-                <_Search_CardList
-                    resCount={resCount}
-                    resPerPage={resPerPage}
-                    pageCount={pageCount}
-                    pageStart={pageStart}
-                    currentPage={currentPage}
-                    setCurrentPage={setCurrentPage}
-                    onClearFilters={clearFilters}
-                    loading={loading}
-                />
-            </div>
-        </main>
-    )
+        <_Search_CardList
+          resCount={resCount}
+          resPerPage={resPerPage}
+          pageCount={pageCount}
+          pageStart={pageStart}
+          currentPage={currentPage}
+          setCurrentPage={setCurrentPage}
+          onClearFilters={clearFilters}
+          loading={loading}
+        />
+      </div>
+    </main>
+  )
 }
 
 export default SearchPage

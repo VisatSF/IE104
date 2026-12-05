@@ -1,6 +1,27 @@
 import { useState } from "react";
-import { X, Lock, Mail, User, Sparkles, AlertCircle, Loader2 } from "lucide-react";
+import { AlertCircle, Loader2, X } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import loginImage from "@/assets/images/LoginImg.jpg";
+
+function UnderlineInput({ id, label, ...inputProps }) {
+  return (
+    <>
+      <label
+        htmlFor={id}
+        className="sr-only"
+      >
+        {label}
+      </label>
+      <input
+        id={id}
+        {...inputProps}
+        className="w-full py-2 text-regal-navy bg-transparent border-0 border-b border-regal-navy/50
+          outline-none transition-colors duration-200 placeholder:text-regal-navy/50
+          focus:border-royal-gold focus:text-royal-gold"
+      />
+    </>
+  )
+}
 
 export default function AuthModal() {
   const {
@@ -15,19 +36,19 @@ export default function AuthModal() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // Login form state
+  // Trạng thái nhập liệu của form đăng nhập.
   const [loginId, setLoginId] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
 
-  // Register form state
+  // Trạng thái nhập liệu của form đăng ký.
   const [regUsername, setRegUsername] = useState("");
   const [regFullName, setRegFullName] = useState("");
   const [regEmail, setRegEmail] = useState("");
   const [regPassword, setRegPassword] = useState("");
   const [regConfirmPassword, setRegConfirmPassword] = useState("");
+  const [transitionDirection, setTransitionDirection] = useState("right");
 
-  if (!isAuthModalOpen) return null;
-
+  // Chuẩn hóa lỗi mạng và lỗi phản hồi trước khi hiển thị trong form.
   const getErrorMessage = (err, defaultMsg) => {
     if (err.code === "ERR_NETWORK" || !err.response) {
       return "Không thể kết nối đến máy chủ backend (http://localhost:5000). Vui lòng kiểm tra xem terminal backend đã chạy chưa!";
@@ -35,6 +56,7 @@ export default function AuthModal() {
     return err.response?.data?.message || defaultMsg;
   };
 
+  // Xác thực dữ liệu đăng nhập, gọi context và xóa form sau khi thành công.
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -46,7 +68,7 @@ export default function AuthModal() {
     try {
       setLoading(true);
       await login(loginId.trim(), loginPassword);
-      // Reset form
+      // Xóa thông tin đăng nhập sau khi xác thực thành công.
       setLoginId("");
       setLoginPassword("");
     } catch (err) {
@@ -56,6 +78,7 @@ export default function AuthModal() {
     }
   };
 
+  // Kiểm tra các trường bắt buộc và mật khẩu trước khi tạo tài khoản.
   const handleRegisterSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -81,7 +104,7 @@ export default function AuthModal() {
         password: regPassword,
         fullName: regFullName.trim() || regUsername.trim(),
       });
-      // Reset form
+      // Xóa dữ liệu đăng ký sau khi tạo tài khoản thành công.
       setRegUsername("");
       setRegFullName("");
       setRegEmail("");
@@ -94,223 +117,187 @@ export default function AuthModal() {
     }
   };
 
+  // Đổi hướng chuyển cảnh theo form đích và xóa lỗi của form trước đó.
+  const switchAuthMode = (mode) => {
+    setTransitionDirection(mode === "register" ? "right" : "left");
+    setAuthModalMode(mode);
+    setError("");
+  };
+
+  if (!isAuthModalOpen) return null;
+
   return (
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-300 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
       onClick={(e) => {
         if (e.target === e.currentTarget) closeAuthModal();
       }}
+      className="fixed inset-0 z-300 flex items-center justify-center p-4 bg-black/70
+        backdrop-blur-md animate-in fade-in duration-200"
     >
-      <div className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl border border-regal-navy/10 overflow-hidden transform transition-all">
-        {/* Header decoration */}
-        <div className="bg-gradient-to-r from-regal-navy to-regal-navy/90 p-6 text-white text-center relative">
-          <button
-            type="button"
-            onClick={closeAuthModal}
-            className="absolute top-4 right-4 p-2 text-white/80 hover:text-white rounded-full hover:bg-white/10 transition-colors"
-          >
-            <X className="size-5" />
-          </button>
+      <div className="relative grid grid-rows-1 grid-cols-[0.92fr_1.08fr]
+        w-full max-w-5xl h-full max-h-[calc(100dvh-180px)]
+        bg-white border border-regal-navy/10 rounded-2xl shadow-2xl overflow-hidden"
+      >
+        <button
+          type="button"
+          aria-label="Đóng cửa sổ đăng nhập"
+          onClick={closeAuthModal}
+          className="absolute top-3 right-3 z-20 flex items-center justify-center size-10 text-regal-navy/60
+            rounded-full transition-colors hover:bg-beige hover:text-regal-navy
+            focus-visible:outline-2 focus-visible:outline-tomato"
+        >
+          <X className="size-5" />
+        </button>
 
-          <div className="inline-flex items-center justify-center size-12 rounded-2xl bg-royal-gold/20 text-royal-gold mb-3">
-            <Sparkles className="size-6" />
-          </div>
+        <section className="relative h-64 overflow-hidden bg-white md:h-full">
+          <img
+            src={loginImage}
+            alt=""
+            className="absolute -translate-y-12 translate-x-5 inset-0 size-full object-cover scale-85"
+          />
+          <h1 className="absolute bottom-32 left-26 font-heading font-extrabold text-6xl text-royal-gold/80">
+            Yum
+            <span className="text-regal-navy/90">Path</span>
+          </h1>
+        </section>
 
-          <h2 className="text-2xl font-extrabold tracking-tight">
-            {authModalMode === "login" ? "Chào mừng trở lại!" : "Gia nhập YumPath"}
-          </h2>
-          <p className="text-xs text-white/70 mt-1">
-            {authModalMode === "login"
-              ? "Đăng nhập để lưu quán yêu thích và chia sẻ trải nghiệm ẩm thực"
-              : "Khám phá hàng ngàn quán ăn ngon và kết nối cùng cộng đồng"}
-          </p>
-        </div>
-
-        {/* Tab switch buttons */}
-        <div className="flex border-b border-regal-navy/10 bg-beige/30 p-1.5">
-          <button
-            type="button"
-            onClick={() => {
-              setAuthModalMode("login");
-              setError("");
-            }}
-            className={`flex-1 py-2.5 text-xs font-bold rounded-2xl transition-all ${
-              authModalMode === "login"
-                ? "bg-white text-regal-navy shadow-sm"
-                : "text-regal-navy/60 hover:text-regal-navy"
+        <section className="flex min-h-0 flex-col justify-center overflow-y-auto mr-12">
+          <div
+            key={authModalMode}
+            className={`mx-auto w-full max-w-sm animate-in fade-in duration-300 ${
+              transitionDirection === "right" ? "slide-in-from-right-4" : "slide-in-from-left-4"
             }`}
           >
-            Đăng nhập
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setAuthModalMode("register");
-              setError("");
-            }}
-            className={`flex-1 py-2.5 text-xs font-bold rounded-2xl transition-all ${
-              authModalMode === "register"
-                ? "bg-white text-regal-navy shadow-sm"
-                : "text-regal-navy/60 hover:text-regal-navy"
-            }`}
-          >
-            Đăng ký tài khoản
-          </button>
-        </div>
+            <header className="mb-10 text-center">
+              <h2 className="font-heading text-3xl font-extrabold text-regal-navy sm:text-4xl">
+                {authModalMode === "login" ? "Đăng nhập" : "Đăng ký"}
+              </h2>
+            </header>
 
-        {/* Content Body */}
-        <div className="p-6">
-          {error && (
-            <div className="flex items-center gap-2 p-3 mb-4 text-xs font-medium text-tomato bg-tomato/10 rounded-xl border border-tomato/20">
-              <AlertCircle className="size-4 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
+            <div className="px-1 sm:px-0">
+              {error && (
+                <div
+                  role="alert"
+                  className="mb-5 flex items-start gap-2 text-sm leading-5 text-tomato"
+                >
+                  <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                  <span>{error}</span>
+                </div>
+              )}
 
-          {authModalMode === "login" ? (
-            <form onSubmit={handleLoginSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-regal-navy mb-1.5">
-                  Tài khoản hoặc Email
-                </label>
-                <div className="relative">
-                  <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-regal-navy/40">
-                    <User className="size-4" />
-                  </span>
-                  <input
+              {authModalMode === "login" ? (
+                <form onSubmit={handleLoginSubmit} className="space-y-7">
+                  <UnderlineInput
+                    id="auth-login-id"
+                    label="Username hoặc Email"
                     type="text"
                     value={loginId}
                     onChange={(e) => setLoginId(e.target.value)}
-                    placeholder="Nhập username hoặc email"
+                    placeholder="Username hoặc Email"
+                    autoComplete="username"
                     required
-                    className="w-full pl-10 pr-4 py-2.5 text-sm bg-beige/30 border border-regal-navy/15 rounded-xl outline-none focus:ring-2 focus:ring-tomato/40 text-regal-navy"
                   />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-regal-navy mb-1.5">
-                  Mật khẩu
-                </label>
-                <div className="relative">
-                  <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-regal-navy/40">
-                    <Lock className="size-4" />
-                  </span>
-                  <input
+                  <UnderlineInput
+                    id="auth-login-password"
+                    label="Mật khẩu"
                     type="password"
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
-                    placeholder="Nhập mật khẩu của bạn"
+                    placeholder="Mật khẩu"
+                    autoComplete="current-password"
                     required
-                    className="w-full pl-10 pr-4 py-2.5 text-sm bg-beige/30 border border-regal-navy/15 rounded-xl outline-none focus:ring-2 focus:ring-tomato/40 text-regal-navy"
                   />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-3 mt-2 text-sm font-bold text-white bg-regal-navy hover:bg-tomato rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-              >
-                {loading && <Loader2 className="size-4 animate-spin" />}
-                {loading ? "Đang xử lý..." : "Đăng nhập ngay"}
-              </button>
-            </form>
-          ) : (
-            <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
-              <div>
-                <label className="block text-xs font-bold text-regal-navy mb-1">
-                  Tên tài khoản (Username) <span className="text-tomato">*</span>
-                </label>
-                <div className="relative">
-                  <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-regal-navy/40">
-                    <User className="size-4" />
-                  </span>
-                  <input
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="flex items-center justify-center gap-2 min-h-12 w-full mt-3 px-5 py-3 font-bold text-white
+                      bg-regal-navy rounded-lg transition-colors cursor-pointer hover:bg-tomato 
+                      disabled:cursor-not-allowed disabled:opacity-55"
+                  > 
+                    {loading && <Loader2 className="size-4 animate-spin" />}
+                    {loading ? "Đang đăng nhập..." : "Đăng nhập"}
+                  </button>
+                </form>
+              ) : (
+                <form onSubmit={handleRegisterSubmit} className="space-y-5">
+                  <UnderlineInput
+                    id="auth-register-username"
+                    label="Tên tài khoản"
                     type="text"
                     value={regUsername}
                     onChange={(e) => setRegUsername(e.target.value)}
-                    placeholder="ví dụ: hung_foodie"
+                    placeholder="Tên tài khoản"
+                    autoComplete="username"
                     required
-                    className="w-full pl-10 pr-4 py-2 text-sm bg-beige/30 border border-regal-navy/15 rounded-xl outline-none focus:ring-2 focus:ring-tomato/40 text-regal-navy"
                   />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-regal-navy mb-1">
-                  Họ và tên hiển thị
-                </label>
-                <input
-                  type="text"
-                  value={regFullName}
-                  onChange={(e) => setRegFullName(e.target.value)}
-                  placeholder="ví dụ: Nguyễn Quốc Hùng"
-                  className="w-full px-4 py-2 text-sm bg-beige/30 border border-regal-navy/15 rounded-xl outline-none focus:ring-2 focus:ring-tomato/40 text-regal-navy"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-regal-navy mb-1">
-                  Địa chỉ Email <span className="text-tomato">*</span>
-                </label>
-                <div className="relative">
-                  <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-regal-navy/40">
-                    <Mail className="size-4" />
-                  </span>
-                  <input
+                  <UnderlineInput
+                    id="auth-register-name"
+                    label="Họ và tên"
+                    type="text"
+                    value={regFullName}
+                    onChange={(e) => setRegFullName(e.target.value)}
+                    placeholder="Họ và tên (không bắt buộc)"
+                    autoComplete="name"
+                  />
+                  <UnderlineInput
+                    id="auth-register-email"
+                    label="Email"
                     type="email"
                     value={regEmail}
                     onChange={(e) => setRegEmail(e.target.value)}
-                    placeholder="email@example.com"
+                    placeholder="Email"
+                    autoComplete="email"
                     required
-                    className="w-full pl-10 pr-4 py-2 text-sm bg-beige/30 border border-regal-navy/15 rounded-xl outline-none focus:ring-2 focus:ring-tomato/40 text-regal-navy"
                   />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-regal-navy mb-1">
-                    Mật khẩu <span className="text-tomato">*</span>
-                  </label>
-                  <input
+                  <UnderlineInput
+                    id="auth-register-password"
+                    label="Mật khẩu"
                     type="password"
                     value={regPassword}
                     onChange={(e) => setRegPassword(e.target.value)}
-                    placeholder="Ít nhất 6 ký tự"
+                    placeholder="Mật khẩu (ít nhất 6 ký tự)"
+                    autoComplete="new-password"
                     required
-                    className="w-full px-3 py-2 text-sm bg-beige/30 border border-regal-navy/15 rounded-xl outline-none focus:ring-2 focus:ring-tomato/40 text-regal-navy"
                   />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-regal-navy mb-1">
-                    Nhập lại <span className="text-tomato">*</span>
-                  </label>
-                  <input
+                  <UnderlineInput
+                    id="auth-register-confirm-password"
+                    label="Nhập lại mật khẩu"
                     type="password"
                     value={regConfirmPassword}
                     onChange={(e) => setRegConfirmPassword(e.target.value)}
-                    placeholder="Khớp mật khẩu"
+                    placeholder="Nhập lại mật khẩu"
+                    autoComplete="new-password"
                     required
-                    className="w-full px-3 py-2 text-sm bg-beige/30 border border-regal-navy/15 rounded-xl outline-none focus:ring-2 focus:ring-tomato/40 text-regal-navy"
                   />
-                </div>
-              </div>
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="flex items-center justify-center gap-2 min-h-12 w-full mt-3 px-5 py-3 font-bold text-white
+                      bg-regal-navy rounded-lg cursor-pointer hover:bg-tomato 
+                      disabled:cursor-not-allowed disabled:opacity-55"
+                  >
+                    {loading && <Loader2 className="size-4 animate-spin" />}
+                    {loading ? "Đang đăng ký..." : "Đăng ký"}
+                  </button>
+                </form>
+              )}
 
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-3 mt-2 text-sm font-bold text-white bg-regal-navy hover:bg-tomato rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-              >
-                {loading && <Loader2 className="size-4 animate-spin" />}
-                {loading ? "Đang tạo tài khoản..." : "Hoàn tất đăng ký"}
-              </button>
-            </form>
-          )}
-        </div>
+              <p className="mt-8 tracking-wider text-center text-sm text-regal-navy/65">
+                {authModalMode === "login" ? "Bạn mới biết đến YumPath?" : "Bạn đã có tài khoản?"}{" "}
+                <button
+                  type="button"
+                  onClick={() => switchAuthMode(authModalMode === "login" ? "register" : "login")}
+                  className="tracking-tight font-bold text-regal-navy underline underline-offset-4 
+                    hover:text-royal-gold focus-visible:text-royal-gold cursor-pointer"
+                >
+                  {authModalMode === "login" ? "Tạo tài khoản" : "Đăng nhập"}
+                </button>
+              </p>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   );

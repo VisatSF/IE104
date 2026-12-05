@@ -12,19 +12,21 @@ const _Search_CardList = ({
   onClearFilters,
   loading = false,
 }) => {
+  // Hiển thị trạng thái tải, kết quả có phân trang hoặc hướng dẫn khi rỗng.
   return (
     <section className="flex-3">
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-24 bg-white/50 rounded-2xl border border-regal-navy/10 text-regal-navy/60">
+        <div className="flex flex-col items-center justify-center py-24 text-regal-navy/60
+          bg-white/50 border border-regal-navy/10 rounded-2xl">
           <Loader2 className="size-8 animate-spin text-tomato mb-3" />
           <p className="text-sm font-bold text-regal-navy">Đang tìm kiếm quán ăn phù hợp...</p>
         </div>
       ) : resCount > 0 ? (
         <div className="flex flex-col gap-3">
           {resPerPage.map((res) => (
-            <_Search_Card 
-              key={res.id} 
-              restaurant={res} 
+            <_Search_Card
+              key={res.id}
+              restaurant={res}
             />
           ))}
           
@@ -33,7 +35,7 @@ const _Search_CardList = ({
               aria-label="Phân trang kết quả" 
               className="flex items-center justify-between pt-4 mt-3 border-t border-regal-navy/20"
             >
-              <p className="text-xs font-medium text-regal-navy/60">
+              <p className="font-medium text-xs text-regal-navy/60">
                 {pageStart + 1}–{Math.min(pageStart + RESULTS_PER_PAGE, resCount)} / {resCount.toLocaleString("vi-VN")}
               </p>
 

@@ -41,16 +41,12 @@ export default function MapVectorMap({
 		})),
 	}), [places])
 
-	// MẶC ĐỊNH Ở GIỮA LÀ VỊ TRÍ NGƯỜI DÙNG: Tự động bay về vị trí người dùng khi có tọa độ
-	useEffect(() => {
-		if (location && mapRef.current && !routeActive && !targetCoords && !showResults) {
-			mapRef.current.flyTo({
-				center: [location.longitude, location.latitude],
-				zoom: 14.8,
-				duration: 900,
-			})
-		}
-	}, [location, mapRef, routeActive, targetCoords, showResults])
+	// Xác định điểm bắt đầu từ tọa độ đích, vị trí người dùng hoặc tâm mặc định.
+	const initialCenter = targetCoords
+		? { longitude: targetCoords.lng, latitude: targetCoords.lat }
+		: location
+			? { longitude: location.longitude, latitude: location.latitude }
+			: DEFAULT_CENTER
 
 	// Xử lý bấm vào một quán ăn bất kỳ trên bản đồ
 	const handleMapClick = (event) => {
@@ -73,6 +69,17 @@ export default function MapVectorMap({
 		}
 	}
 
+	// Bay tới vị trí người dùng khi bản đồ chưa có kết quả hoặc tuyến đường đích.
+	useEffect(() => {
+		if (location && mapRef.current && !routeActive && !targetCoords && !showResults) {
+			mapRef.current.flyTo({
+				center: [location.longitude, location.latitude],
+				zoom: 14.8,
+				duration: 900,
+			})
+		}
+	}, [location, mapRef, routeActive, targetCoords, showResults])
+
 	if (!mapToken) {
 		return (
 			<div className="flex items-center justify-center size-full p-8 text-center bg-background">
@@ -85,12 +92,6 @@ export default function MapVectorMap({
 			</div>
 		)
 	}
-
-	const initialCenter = targetCoords
-        ? { longitude: targetCoords.lng, latitude: targetCoords.lat }
-        : location
-		? { longitude: location.longitude, latitude: location.latitude }
-		: DEFAULT_CENTER
 
 	return (
 		<Map
@@ -134,10 +135,12 @@ export default function MapVectorMap({
 							style={{ zIndex: 1000 }}
 						>
 							<div className="flex flex-col items-center">
-								<div className="size-6 bg-tomato border-2 border-white rounded-full shadow-xl flex items-center justify-center text-white text-xs font-black ring-4 ring-tomato/30">
+								<div className="flex items-center justify-center size-6 font-black text-xs text-white
+									bg-tomato border-2 border-white rounded-full shadow-xl ring-4 ring-tomato/30">
 									★
 								</div>
-								<span className="mt-1 px-2.5 py-0.5 max-w-[140px] truncate text-[11px] font-extrabold text-white bg-regal-navy rounded-full shadow-md border border-white/50">
+								<span className="max-w-[140px] mt-1 px-2.5 py-0.5 font-extrabold text-[11px] text-white
+									bg-regal-navy border border-white/50 rounded-full shadow-md truncate">
 									{route.destinationName}
 								</span>
 							</div>
@@ -150,7 +153,11 @@ export default function MapVectorMap({
 				   - Zoom gần (>= 13.5): Điểm quán ăn xuất hiện.
 				   - Zoom cận cảnh (>= 14.0): Tên quán ăn hiện rõ ràng có viền trắng.
 				*/
-				<Source id="restaurants-places" type="geojson" data={placeFeatures}>
+				<Source
+					id="restaurants-places"
+					type="geojson"
+					data={placeFeatures}
+				>
 					{/* Điểm chấm quán ăn (Chỉ hiện khi zoom >= 13.5) */}
 					<Layer
 						id="restaurant-single-points"
@@ -227,7 +234,15 @@ export default function MapVectorMap({
 					style={{ zIndex: 1100 }}
 				>
 					<div className="relative mb-3 pointer-events-auto">
-                        <button type="button" aria-label="Đóng thông tin quán" onClick={() => onHoverPlace(null)} className="absolute right-2 top-2 z-10 flex size-9 items-center justify-center rounded-full border border-regal-navy/10 bg-white text-lg text-regal-navy shadow-md hover:bg-beige">×</button>
+						<button
+							type="button"
+							aria-label="Đóng thông tin quán"
+							onClick={() => onHoverPlace(null)}
+							className="absolute top-2 right-2 z-10 flex items-center justify-center size-9 text-lg text-regal-navy
+								bg-white border border-regal-navy/10 rounded-full shadow-md hover:bg-beige"
+						>
+							×
+						</button>
 						<_Map_Card
 							place={hoveredPlace}
 							distanceKm={location ? getDistanceKm(location, hoveredPlace.location) : null}

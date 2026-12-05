@@ -6,6 +6,8 @@ import { useAuth } from "@/context/AuthContext"
 import RestaurantImage from "@/components/restaurant/RestaurantImage"
 
 export default function HomeFeatureRestaurant() {
+  const { isRestaurantFavorited, toggleRestaurantFavorite } = useAuth()
+
   const [restaurants, setRestaurants] = useState([])
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
@@ -13,8 +15,14 @@ export default function HomeFeatureRestaurant() {
   const [error, setError] = useState("")
   const [retry, setRetry] = useState(0)
   const [loading, setLoading] = useState(true)
-  const { isRestaurantFavorited, toggleRestaurantFavorite } = useAuth()
 
+  // Tính các trang hợp lệ để hiển thị và dùng chung class cho nút phân trang.
+  const visiblePages = Array.from(new Set([1, 2, 3, page - 1, page, page + 1, pages]))
+    .filter(value => value >= 1 && value <= pages).sort((a, b) => a - b)
+
+  const navClass = "min-w-10 h-10 px-4 text-regal-navy font-bold text-sm bg-white rounded-md cursor-pointer duration-300 hover:-translate-y-1 hover:bg-regal-navy/10 disabled:opacity-40 disabled:cursor-not-allowed "
+
+  // Tải trang quán nổi bật, hủy cập nhật khi component bị tháo hoặc trang đổi.
   useEffect(() => {
     let active = true
     const fetchFeatured = async () => {
@@ -51,19 +59,18 @@ export default function HomeFeatureRestaurant() {
     return () => { active = false }
   }, [page, retry])
 
-  const visiblePages = Array.from(new Set([1, 2, 3, page - 1, page, page + 1, pages]))
-    .filter(value => value >= 1 && value <= pages).sort((a, b) => a - b)
-  const navClass = "min-w-10 h-10 px-3 rounded-full bg-white text-regal-navy font-bold hover:bg-regal-navy/10 disabled:opacity-40 disabled:cursor-not-allowed"
 
   return (
     <section className="relative py-12 mt-6 mb-6">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
-        {/*---------------------------------------- HEADER -----------------------------------------------*/}
+
         <div className="flex gap-4 mb-12 justify-between">
+          {/*------------------------------------ INTRO TEXT --------------------------------------*/}
           <div>
-            <p className="inline-flex items-center gap-3 mb-6 px-5 py-2 font-bold uppercase tracking-[2px] 
-            text-xs text-regal-navy bg-white/70 border-white/50 border rounded-full shadow-sm"
+            <p className="inline-flex items-center gap-3 mb-6 px-5 py-2 font-bold uppercase
+            tracking-[2px] text-xs text-regal-navy bg-white/70 border-white/50 border
+            rounded-full shadow-sm"
             >
               <span className="size-2.5 rounded-full bg-tomato" />
               Gợi ý cho bạn
@@ -73,33 +80,54 @@ export default function HomeFeatureRestaurant() {
             </h2>
           </div>
 
-          <Link
-            to={'/search'}
-            className="inline-flex items-center gap-2 self-end px-5 py-2 font-bold tracking-wider
-            text-sm text-regal-navy bg-white/80 border-regal-navy/15 border
-            rounded-full shadow-sm cursor-pointer transition-all duration-300 
-            hover:scale-110 hover:shadow-md hover:bg-regal-navy hover:text-white"
-          >
-            Xem thêm
-            <ArrowRight className="size-4" />
-          </Link>
+          {/*-------------------------------- BUTTON XEM THÊM -------------------------------------*/}
+          {!loading && !error && restaurants.length > 0 && (
+            <Link
+              to={'/search'}
+              className="inline-flex items-center gap-2 self-end px-5 py-2 font-bold tracking-wider
+              text-sm text-regal-navy bg-white/80 border-regal-navy/15 border
+              rounded-full shadow-sm cursor-pointer transition-all duration-300
+              hover:scale-110 hover:shadow-md hover:bg-regal-navy hover:text-white"
+            >
+              Xem thêm
+              <ArrowRight className="size-4" />
+            </Link>
+          )}
         </div>
+
 
         {/*-------------------------------------- GALLERY --------------------------------------*/}
         {loading ? (
           <div className="flex flex-col items-center justify-center py-16 text-regal-navy/60">
             <Loader2 className="size-8 animate-spin text-tomato mb-2" />
-            <p className="text-sm font-semibold">Đang tải những quán ăn hấp dẫn...</p>
+            <p className="text-sm font-semibold">
+              Đang tải những quán ăn hấp dẫn...
+            </p>
           </div>
+
         ) : error ? (
-          <div role="alert" className="p-8 text-center text-regal-navy">
+          <div
+            role="alert"
+            className="p-8 text-center text-regal-navsy"
+          >
             <p>{error}</p>
-            <button type="button" className={navClass} onClick={() => setRetry(value => value + 1)}>Thử lại</button>
+            <button
+              type="button"
+              className="min-w-24 h-8 mt-2 px-4 rounded-2xl bg-white text-regal-navy font-bold text-md
+              hover:bg-regal-navy/10 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              onClick={() => setRetry(value => value + 1)}
+            >
+              Thử lại
+            </button>
           </div>
+
         ) : restaurants.length === 0 ? (
-          <div className="p-8 text-center bg-white/60 rounded-2xl border border-regal-navy/10 text-sm text-regal-navy/60">
+          <div className="p-8 text-center text-sm text-regal-navy/60
+          bg-white/60 rounded-2xl border border-regal-navy/10 "
+          >
             Chưa có quán ăn nổi bật phù hợp.
           </div>
+
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 items-stretch gap-6">
             {restaurants.map((item) => {
@@ -188,25 +216,54 @@ export default function HomeFeatureRestaurant() {
         )}
 
         {!error && total > 0 && (
-          <nav aria-label="Phân trang quán ăn nổi bật" aria-busy={loading} className="mt-10 flex flex-wrap items-center justify-between gap-4">
-            <p className="text-sm text-regal-navy/70" aria-live="polite">
+          <nav
+            aria-label="Phân trang quán ăn nổi bật"
+            aria-busy={loading}
+            className="mt-10 flex flex-wrap items-center justify-between gap-4"
+          >
+            <p
+              className="text-sm text-regal-navy/70"
+              aria-live="polite"
+            >
               Trang {page} / {pages} · {total.toLocaleString("vi-VN")} quán
             </p>
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" className={navClass} disabled={loading || page <= 1} onClick={() => setPage(page - 1)}>Trước</button>
+              <button
+                type="button"
+                className={navClass}
+                disabled={loading || page <= 1}
+                onClick={() => setPage(page - 1)}
+              >
+                Trước
+              </button>
+
               {visiblePages.map((value, index) => (
                 <span key={value} className="inline-flex items-center gap-2">
                   {index > 0 && value - visiblePages[index - 1] > 1 && <span aria-hidden="true">…</span>}
-                  <button type="button" aria-label={`Trang ${value}`} aria-current={page === value ? "page" : undefined}
+                  <button
+                    type="button"
+                    aria-label={`Trang ${value}`}
+                    aria-current={page === value ? "page" : undefined}
                     disabled={loading} onClick={() => setPage(value)}
-                    className={`${navClass} ${page === value ? "!bg-regal-navy !text-white" : ""}`}>{value}</button>
+                    className={`${navClass} ${page === value ? "!bg-regal-navy !text-white" : ""}`}
+                  >
+                    {value}
+                  </button>
                 </span>
               ))}
-              <button type="button" className={navClass} disabled={loading || page >= pages} onClick={() => setPage(page + 1)}>Sau</button>
-              <button type="button" className={navClass} disabled={loading || page >= pages} onClick={() => setPage(pages)}>Cuối</button>
+
+              <button
+                type="button"
+                className={navClass}
+                disabled={loading || page >= pages}
+                onClick={() => setPage(page + 1)}>
+                  Sau
+              </button>
             </div>
           </nav>
         )}
+
+
       </div>
     </section>
   )

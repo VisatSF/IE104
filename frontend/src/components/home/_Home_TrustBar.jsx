@@ -1,6 +1,7 @@
 import { stats } from "../../constants/statsTrustBar"
 
 export default function _Home_TrustBar() {
+  // Hiển thị từng chỉ số cùng biểu tượng tương ứng từ cấu hình thống kê.
   return (
     <section 
       aria-label="YumPath Trust Bar" 
@@ -8,7 +9,8 @@ export default function _Home_TrustBar() {
     >
     
     
-      <ul className="grid grid-cols-4 max-w-7xl mx-auto py-6 bg-white/50
+      <ul className="grid grid-cols-4 max-w-7xl mx-auto py-6
+      bg-white/50
       border border-white/70 rounded-2xl shadow-lg backdrop-blur-2xl"
       >
         {stats.map(({ value, label, Icon }) => (

@@ -4,6 +4,7 @@ import { ArrowUpRight, Star } from "lucide-react"
 const fallbackFoodImage = "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=240&q=80"
 
 export default function _Feed_PopularRestaurant({ restaurants }) {
+	// Ưu tiên quán có nhiều review; dùng điểm đánh giá để phân định khi bằng nhau.
 	const popularRestaurants = [...restaurants]
 		.sort((first, second) => (second.total_reviews || 0) - (first.total_reviews || 0) || (second.rating || 0) - (first.rating || 0))
 		.slice(0, 3)

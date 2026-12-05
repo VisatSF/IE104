@@ -5,16 +5,22 @@ import { Bookmark, Heart, MapPin, MessageCircle, Send, Utensils } from "lucide-r
 
 
 export default function _Feed_Post({ post, isSaved = false, onLike, onSave, onComment }) {
+	const navigate = useNavigate()
 	const commentInput = useRef(null)
 	const [commentText, setCommentText] = useState("")
 	const [sending, setSending] = useState(false)
-	const navigate = useNavigate()
 	const place = post.place
+
+	// Kiểm tra nội dung trước khi gửi và chỉ xóa ô nhập khi bình luận được lưu.
 	const handleComment = async (event) => {
 		event.preventDefault()
 		if (!commentText.trim() || sending) return
-        setSending(true)
-        try {if (await onComment?.(post.id, commentText.trim())) setCommentText("")} finally {setSending(false)}
+		setSending(true)
+		try {
+			if (await onComment?.(post.id, commentText.trim())) setCommentText("")
+		} finally {
+			setSending(false)
+		}
 	}
 
 	return (
@@ -24,13 +30,42 @@ export default function _Feed_Post({ post, isSaved = false, onLike, onSave, onCo
 
 			<header className="flex items-center justify-between gap-4 p-4">
 				<div className="flex min-w-0 items-center gap-3">
-                    <button type="button" disabled={!post.authorId} onClick={() => navigate(`/users/${post.authorId}`)} aria-label={`Xem hồ sơ ${post.author || "Thực khách"}`} className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-sandy-brown/70 text-sm font-extrabold text-regal-navy focus-visible:outline-2 focus-visible:outline-tomato">
+					<button
+						type="button"
+						disabled={!post.authorId}
+						onClick={() => navigate(`/users/${post.authorId}`)}
+						aria-label={`Xem hồ sơ ${post.author || "Thực khách"}`}
+						className="flex items-center justify-center size-11 shrink-0 overflow-hidden
+							bg-sandy-brown/70 rounded-full font-extrabold text-sm text-regal-navy
+							focus-visible:outline-2 focus-visible:outline-tomato"
+					>
                       {post.authorAvatar ? <img src={post.authorAvatar} alt="" className="size-full object-cover" /> : (post.author || "T").charAt(0).toUpperCase()}
                     </button>
                     <div className="min-w-0">
                       <h2 className="text-sm leading-6 text-regal-navy">
-                        {post.authorId ? <Link className="font-extrabold hover:underline" to={`/users/${post.authorId}`}>{post.author || "Thực khách"}</Link> : <span className="font-extrabold">{post.author || "Thực khách"}</span>}
-                        {place?.name && <> <span className="font-normal text-regal-navy/60">đã bày tỏ cảm xúc về</span> <Link className="font-bold hover:underline" to={`/restaurant/${place.id}`}>{place.name}</Link></>}
+												{post.authorId ? (
+													<Link
+														className="font-extrabold hover:underline"
+														to={`/users/${post.authorId}`}
+													>
+														{post.author || "Thực khách"}
+													</Link>
+												) : (
+													<span className="font-extrabold">{post.author || "Thực khách"}</span>
+												)}
+												{place?.name && (
+													<>
+														<span className="font-normal text-regal-navy/60">
+															đã bày tỏ cảm xúc về
+														</span>{" "}
+														<Link
+															className="font-bold hover:underline"
+															to={`/restaurant/${place.id}`}
+														>
+															{place.name}
+														</Link>
+													</>
+												)}
                       </h2>
 						<p className="mt-0.5 text-xs font-medium text-regal-navy/50">
 							{post.createdAt || "Vừa chia sẻ"}{post.rating && <> · ★ {String(post.rating).replace(/\s*sao$/, "")}/5</>}
@@ -88,8 +123,11 @@ export default function _Feed_Post({ post, isSaved = false, onLike, onSave, onCo
 						{post.likes || 0}
 					</button>
 
-					<button type="button" aria-label="Viết bình luận" onClick={() => commentInput.current?.focus()} className="inline-flex items-center gap-2 text-lg font-bold 
-					text-regal-navy/70"
+					<button
+						type="button"
+						aria-label="Viết bình luận"
+						onClick={() => commentInput.current?.focus()}
+						className="inline-flex items-center gap-2 text-lg font-bold text-regal-navy/70"
 					>
 						<MessageCircle className="size-7" />
 						{post.comments?.length || 0}
@@ -139,9 +177,16 @@ export default function _Feed_Post({ post, isSaved = false, onLike, onSave, onCo
 					</div>
 				)}
 
-				{post.interactionError && <p role="alert" className="mt-4 text-sm text-tomato">{post.interactionError}</p>}
-                <form 
-					onSubmit={handleComment} 
+				{post.interactionError && (
+					<p
+						role="alert"
+						className="mt-4 text-sm text-tomato"
+					>
+						{post.interactionError}
+					</p>
+				)}
+				<form
+					onSubmit={handleComment}
 					className="pt-4 mt-8 flex items-center gap-3 border-t border-regal-navy/20"
 				>
 					<span className="flex size-8 shrink-0 items-center justify-center font-extrabold 

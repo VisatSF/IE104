@@ -1,6 +1,7 @@
 import _Feed_Post from "./_Feed_Post"
 
 export default function _Feed_PostList({ posts, savedIds, onLike, onSave, onComment }) {
+	// Hiển thị trạng thái rỗng thay vì dựng danh sách khi chưa có bài viết.
 	if (!posts.length) 
 	{
 		return (

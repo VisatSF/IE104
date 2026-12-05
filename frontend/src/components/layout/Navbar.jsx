@@ -1,9 +1,11 @@
 import { Search, LogIn } from "lucide-react"
 import { Link, NavLink } from "react-router-dom"
 import { useAuth } from "@/context/AuthContext"
-
 import { restaurantAPI } from "@/services/api"
+
+
 const prepareMap = () => {
+  // Tải trước mã trang bản đồ và dữ liệu để thao tác mở bản đồ phản hồi nhanh hơn.
   import("@/pages/MapPage").catch(() => {})
   restaurantAPI.getMap().catch(() => {})
 }
@@ -19,12 +21,11 @@ const Navbar = () => {
   const { user, isAuthenticated, openLoginModal } = useAuth()
 
   return (
-    <header className="sticky top-0 z-200 flex items-center justify-between max-w-7xl mt-8 mx-auto py-3 px-12 bg-white/75 
-    backdrop-blur-2xl rounded-full shadow-lg shadow-regal-navy/10"
+    <header className="sticky top-0 z-200 flex items-center justify-between max-w-7xl mt-8 mx-auto
+    py-4 px-12 bg-white/75 backdrop-blur-2xl rounded-4xl shadow-lg shadow-regal-navy/10"
     >
 
-    {/* ------- LOGO ------- */}
-
+    {/* ----------------------- LOGO -------------------- */}
       <NavLink
         to="/"
         aria-label="YumPath - Trang chủ"
@@ -35,11 +36,11 @@ const Navbar = () => {
         </span>
       </NavLink>
 
-    {/* ------- NAVIGATION ------- */}  
 
+    {/* ------- NAVIGATION ------- */}
       <nav
         aria-label="navigation"
-        className="flex gap-1"
+        className="flex gap-2"
       >
         {navItems.map(({ label, to }) => (
           <NavLink
@@ -50,10 +51,11 @@ const Navbar = () => {
             to={to}
             end={to === "/"}
             className={({ isActive }) =>
-              `whitespace-nowrap px-3 py-2 text-xs font-semibold rounded-full transition-all sm:px-4 sm:text-sm 
+              `whitespace-nowrap px-4 py-2 text-sm font-semibold
+              rounded-3xl transition-all hover:-translate-y-1
               ${ isActive
                 ? "bg-regal-navy text-white shadow-md shadow-regal-navy/20"
-                : "text-regal-navy/80 hover:bg-beige hover:text-regal-navy"
+                : "text-regal-navy/70 hover:bg-royal-gold/50"
               }`
             }
           >
@@ -62,27 +64,38 @@ const Navbar = () => {
         ))}
       </nav>
 
-      <div className="inline-flex items-center gap-2">
 
-    {/* ------- ICON SEARCH ------- */}
-
-        <Link
+      <div className="inline-flex items-center gap-4">
+      {/* -------------------------------- ICON SEARCH --------------------------- */}
+        <NavLink
           to={'/search'}
           aria-label="Tìm kiếm"
-          className="flex items-center justify-center size-11 rounded-full cursor-pointer 
-          transition-colors duration-300 hover:bg-regal-navy/90 hover:text-white hover:shadow-lg"
+          className={({ isActive }) =>
+            `flex items-center justify-center size-9 rounded-full cursor-pointer
+            transition-colors duration-300 ${isActive
+              ? "bg-regal-navy text-white shadow-md"
+              : "text-regal-navy/80 hover:bg-royal-gold/70 hover:-translate-y-1"
+            }`
+          }
         >
-          <Search aria-hidden="true" className="size-6" strokeWidth={2} />
-        </Link>
+          <Search
+            aria-hidden="true"
+            className="size-5"
+            strokeWidth={2}
+          />
+        </NavLink>
 
-    {/* ------- USER AVATAR / LOGIN BUTTON ------- */}
 
+      {/* -------------------------------- USER LOGIN --------------------------- */}
         {isAuthenticated && user ? (
           <Link
             to={'/user'}
             aria-label="Trang cá nhân"
             title={`Tài khoản: ${user.fullName || user.username}`}
-            className="flex items-center justify-center size-11 rounded-full overflow-hidden border-2 border-regal-navy/30 hover:border-tomato hover:scale-105 transition-all shadow-sm"
+            className="flex items-center justify-center size-9 rounded-full
+            cursor-pointer overflow-hidden transition-all shadow-sm
+            border-2 border-regal-navy/30 hover:border-tomato hover:scale-110
+            "
           >
             {user.avatar ? (
               <img
@@ -91,25 +104,30 @@ const Navbar = () => {
                 className="size-full object-cover"
               />
             ) : (
-              <span className="font-extrabold text-sm text-regal-navy bg-royal-gold/60 size-full flex items-center justify-center">
+              <span className="size-full flex items-center justify-center
+              font-extrabold text-sm text-regal-navy bg-royal-gold/60"
+              >
                 {(user.fullName || user.username || "U").charAt(0).toUpperCase()}
               </span>
             )}
           </Link>
-        ) : (
+
+      ) : (
           <button
             type="button"
             onClick={openLoginModal}
             aria-label="Đăng nhập"
             title="Đăng nhập / Đăng ký"
-            className="flex items-center gap-2 px-4 py-2 rounded-full font-bold text-xs bg-regal-navy text-white hover:bg-tomato transition-colors shadow-md cursor-pointer"
+            className="flex items-center gap-2 h-9 px-5  font-bold text-xs text-white rounded-3xl
+            bg-regal-navy hover:bg-royal-gold transition-colors shadow-md cursor-pointer"
           >
             <LogIn className="size-4" />
             <span className="hidden sm:inline">Đăng nhập</span>
           </button>
         )}
-
       </div>
+
+
     </header>
   )
 }

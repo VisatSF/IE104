@@ -1,7 +1,7 @@
 const _Search_Header = () => {
     return (
     <div className="mt-24 mb-8 text-center">
-        <h1 className="mb-12 font-heading text-6xl font-extrabold text-regal-navy">
+        <h1 className="mb-12 font-heading font-extrabold text-6xl text-regal-navy">
             Tìm quán hợp gu
             <span className="text-tomato">.</span>
         </h1>

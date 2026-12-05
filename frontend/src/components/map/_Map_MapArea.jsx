@@ -24,10 +24,12 @@ export default function _Map_MapArea({
 	onStopDirections,
 	onRequestLocation,
 }) {
+	// Tắt các lớp hover khi đang hiển thị tuyến đường.
 	const isRouting = Boolean(route)
 
 	return (
-		<section className="relative flex-3 min-w-0 h-[calc(100vh-200px)] min-h-112 max-h-192 bg-white border border-regal-navy/10 rounded-tr-xl rounded-br-xl shadow-xl overflow-hidden">
+		<section className="relative flex-3 min-w-0 h-[calc(100vh-200px)] min-h-112 max-h-192
+			bg-white border border-regal-navy/10 rounded-tr-xl rounded-br-xl shadow-xl overflow-hidden">
 			<_Map_VectorMap
                 showResults={hasApplied}
                 targetCoords={targetCoords}
@@ -46,15 +48,26 @@ export default function _Map_MapArea({
 			/>
 
             {(dataLoading || dataError) && (
-              <div role="status" className="absolute top-4 left-4 z-30 rounded-xl bg-white/95 px-4 py-2 text-sm shadow">
+							<div
+								role="status"
+								className="absolute top-4 left-4 z-30 px-4 py-2 text-sm bg-white/95 rounded-xl shadow"
+							>
                 {dataError || "Đang tải danh sách quán…"}
-                {dataError && <button className="ml-3 underline" onClick={onRetry}>Thử lại</button>}
+								{dataError && (
+									<button
+										className="ml-3 underline"
+										onClick={onRetry}
+									>
+										Thử lại
+									</button>
+								)}
               </div>
             )}
 			{/* Bán kính radar hiển thị (khi không trong chế độ tìm đường) */}
 			<div className="absolute top-4 left-4 right-4 flex items-center gap-3 pointer-events-none">
 				{radiusActive && !isRouting && (
-					<span className="whitespace-nowrap px-4 py-2 text-xs font-extrabold text-beige bg-regal-navy border border-white/70 rounded-full shadow-md shadow-regal-navy/10">
+					<span className="whitespace-nowrap px-4 py-2 font-extrabold text-xs text-beige
+						bg-regal-navy border border-white/70 rounded-full shadow-md shadow-regal-navy/10">
 						Bán kính {radiusMeters / 1_000} km
 					</span>
 				)}
@@ -65,7 +78,8 @@ export default function _Map_MapArea({
 
 			{/* Trạng thái đang tính toán tuyến đường */}
 			{routeLoading && (
-				<div className="absolute bottom-5 left-1/2 -translate-x-1/2 px-5 py-2.5 text-sm font-bold text-regal-navy bg-white/95 rounded-full shadow-xl border border-regal-navy/10 flex items-center gap-2 z-30">
+				<div className="absolute bottom-5 left-1/2 z-30 flex items-center gap-2 -translate-x-1/2 px-5 py-2.5
+					font-bold text-sm text-regal-navy bg-white/95 border border-regal-navy/10 rounded-full shadow-xl">
 					<div className="size-3.5 border-2 border-tomato border-t-transparent rounded-full animate-spin" />
 					Đang tính toán tuyến đường tối ưu...
 				</div>
@@ -73,7 +87,10 @@ export default function _Map_MapArea({
 
 			{/* Lỗi không tìm được tuyến đường */}
 			{routeError && (
-				<div role="status" className="absolute bottom-5 left-1/2 max-w-[80%] -translate-x-1/2 px-4 py-3 text-center text-sm font-semibold text-tomato bg-white rounded-xl shadow-lg border border-tomato/20 z-30">
+				<div
+					role="status"
+					className="absolute bottom-5 left-1/2 z-30 max-w-[80%] -translate-x-1/2 px-4 py-3 text-center font-semibold text-sm text-tomato bg-white border border-tomato/20 rounded-xl shadow-lg"
+				>
 					<Route className="mr-2 inline size-4" />
 					{routeError}
 				</div>
@@ -83,7 +100,9 @@ export default function _Map_MapArea({
 				<button
 					type="button"
 					onClick={onRequestLocation}
-					className="absolute bottom-5 left-1/2 inline-flex -translate-x-1/2 items-center gap-2 px-4 py-3 text-sm font-bold text-white bg-regal-navy rounded-full shadow-lg hover:text-regal-navy hover:bg-royal-gold cursor-pointer z-30"
+					className="absolute bottom-5 left-1/2 z-30 inline-flex items-center gap-2 -translate-x-1/2 px-4 py-3
+						font-bold text-sm text-white bg-regal-navy rounded-full shadow-lg cursor-pointer
+						hover:text-regal-navy hover:bg-royal-gold"
 				>
 					<LocateFixed className="size-4" />
 					Bật định vị của bạn

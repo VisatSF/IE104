@@ -7,10 +7,20 @@ function MapPin({ place, location, mapRef, hoveredPlace, compact, onHoverPlace, 
 	const hoverTimeoutRef = useRef(null)
 	const cardRef = useRef(null)
 	const [cardPlacement, setCardPlacement] = useState("above")
+
+	// Suy ra trạng thái hover, vị trí địa lý và khoảng cách tới quán.
 	const [longitude, latitude] = place.location.coordinates
 	const isHovered = hoveredPlace?.id === place.id
 	const distanceKm = location ? getDistanceKm(location, place.location) : null
 
+	// Hủy hoặc trì hoãn việc bỏ hover để con trỏ có thể đi vào thẻ thông tin.
+	const cancelHoverClear = () => window.clearTimeout(hoverTimeoutRef.current)
+	const scheduleHoverClear = () => {
+		cancelHoverClear()
+		hoverTimeoutRef.current = window.setTimeout(() => onHoverPlace(null), 500)
+	}
+
+	// Chọn phía đặt thẻ để thẻ không bị cắt khỏi vùng bản đồ.
 	useLayoutEffect(() => {
 		if (!isHovered || !cardRef.current || !mapRef.current) return
 
@@ -24,12 +34,6 @@ function MapPin({ place, location, mapRef, hoveredPlace, compact, onHoverPlace, 
 
 		setCardPlacement(!showAbove && showBelow ? "below" : "above")
 	}, [isHovered, latitude, longitude, mapRef])
-
-	const cancelHoverClear = () => window.clearTimeout(hoverTimeoutRef.current)
-	const scheduleHoverClear = () => {
-		cancelHoverClear()
-		hoverTimeoutRef.current = window.setTimeout(() => onHoverPlace(null), 500)
-	}
 
 	return (
 		<Marker
@@ -82,7 +86,8 @@ function MapPin({ place, location, mapRef, hoveredPlace, compact, onHoverPlace, 
 					}`}
 				/>
 				{/* Tên quán hiện lên rõ ràng bên dưới pin khi zoom gần */}
-				<span className="mt-1 px-2 py-0.5 max-w-[130px] truncate text-[10px] font-extrabold text-regal-navy bg-white/95 rounded-full shadow-md border border-regal-navy/15 pointer-events-none select-none">
+				<span className="max-w-[130px] mt-1 px-2 py-0.5 font-extrabold text-[10px] text-regal-navy
+					bg-white/95 border border-regal-navy/15 rounded-full shadow-md truncate pointer-events-none select-none">
 					{place.name}
 				</span>
 			</div>
