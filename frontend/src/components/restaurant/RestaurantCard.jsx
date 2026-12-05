@@ -15,14 +15,26 @@ const RestaurantCard = () => {
     const navigate = useNavigate()
     const { isRestaurantFavorited, toggleRestaurantFavorite, isAuthenticated, openLoginModal } = useAuth()
 
+    const composer = useRef(null)
+
+    const [restaurant, setRestaurant] = useState(null)
+    const [loading, setLoading] = useState(true)
+    const [pagination, setPagination] = useState({ restaurantId: id, page: 1 })
+
     const [composerRestaurant, setComposerRestaurant] = useState(null)
     const [composerMounted, setComposerMounted] = useState(null)
     const [posted, setPosted] = useState(false)
     const [expandSignal, setExpandSignal] = useState(0)
-    const composer = useRef(null)
-    useEffect(() => {
-        if (composerRestaurant === id && isAuthenticated) composer.current?.scrollIntoView({behavior: "smooth", block: "center"})
-    }, [composerRestaurant, id, isAuthenticated])
+
+    // Chọn trang hiện tại và dữ liệu review dựa trên nhà hàng đang mở.
+    const currentPage = pagination.restaurantId === id ? pagination.page : 1
+    const reviews = restaurant?.reviews || []
+    const pageCount = Math.max(1, Math.ceil(reviews.length / REVIEWS_PER_PAGE))
+    const visibleReviews = reviews.slice((currentPage - 1) * REVIEWS_PER_PAGE, currentPage * REVIEWS_PER_PAGE)
+    const coordinates = restaurant?.location?.coordinates
+    const isFavorite = isRestaurantFavorited(id)
+
+    // Mở hoặc đóng composer, đồng thời yêu cầu đăng nhập nếu cần.
     const openReview = () => {
         if (composerRestaurant === id) { setComposerRestaurant(null); return }
         setComposerMounted(id)
@@ -32,6 +44,8 @@ const RestaurantCard = () => {
         if (!isAuthenticated) openLoginModal()
         else composer.current?.scrollIntoView({behavior: "smooth", block: "center"})
     }
+
+    // Tạo payload review, lưu bài viết và cập nhật ngay danh sách review trên trang.
     const createRestaurantReview = async ({content, files, rating}) => {
         const data = new FormData()
         data.append("content", content)
@@ -51,10 +65,18 @@ const RestaurantCard = () => {
         return post
     }
 
-    const [restaurant, setRestaurant] = useState(null)
-    const [loading, setLoading] = useState(true)
-    const [pagination, setPagination] = useState({ restaurantId: id, page: 1 })
+    // Mở bản đồ ở tọa độ quán nếu có, nếu không thì tìm theo tên quán.
+    const handleOpenYumMaps = () => {
+        if (coordinates && coordinates.length === 2) {
+            navigate(
+                `/nearby?query=${encodeURIComponent(restaurant.name)}&lng=${coordinates[0]}&lat=${coordinates[1]}&placeId=${restaurant._id}`
+            )
+        } else {
+            navigate(`/nearby?query=${encodeURIComponent(restaurant.name)}`)
+        }
+    }
 
+    // Tải thông tin quán theo route ID và ghi nhớ quán vừa xem.
     useEffect(() => {
         const fetchRestaurant = async () => {
             try {
@@ -76,14 +98,21 @@ const RestaurantCard = () => {
         }
     }, [id])
 
-    const isFavorite = isRestaurantFavorited(id)
+    // Cuộn tới composer sau khi nó được mở cho người dùng đã đăng nhập.
+    useEffect(() => {
+        if (composerRestaurant === id && isAuthenticated) {
+            composer.current?.scrollIntoView({ behavior: "smooth", block: "center" })
+        }
+    }, [composerRestaurant, id, isAuthenticated])
 
+    // Hiển thị trạng thái tải hoặc không tìm thấy trước nội dung chi tiết.
     if (loading) {
         return (
             <section className="px-4 py-24 text-center">
-                <div className="max-w-md mx-auto p-8 bg-white rounded-2xl shadow-lg flex flex-col items-center justify-center">
-                    <Loader2 className="size-8 animate-spin text-tomato mb-3" />
-                    <p className="text-sm font-bold text-regal-navy">Đang tải thông tin quán ăn...</p>
+                <div className="flex flex-col items-center justify-center max-w-md mx-auto p-8 text-regal-navy
+                    bg-white rounded-2xl shadow-lg">
+                    <Loader2 className="size-8 mb-3 text-tomato animate-spin" />
+                    <p className="font-bold text-sm text-regal-navy">Đang tải thông tin quán ăn...</p>
                 </div>
             </section>
         )
@@ -102,8 +131,8 @@ const RestaurantCard = () => {
                     <button
                         type="button"
                         onClick={() => navigate("/")}
-                        className="inline-flex items-center gap-2 mt-6 px-6 py-3 text-sm font-bold text-white 
-                        rounded-full bg-regal-navy cursor-pointer transition-colors hover:bg-tomato"
+                        className="inline-flex items-center gap-2 mt-6 px-6 py-3 font-bold text-sm text-white
+                            bg-regal-navy rounded-full transition-colors cursor-pointer hover:bg-tomato"
                     >
                         <ArrowLeft className="size-5" />
                         Về trang chủ
@@ -113,26 +142,9 @@ const RestaurantCard = () => {
         )
     }
 
-    const currentPage = pagination.restaurantId === id ? pagination.page : 1
-    const reviews = restaurant.reviews || []
-    const pageCount = Math.max(1, Math.ceil(reviews.length / REVIEWS_PER_PAGE))
-    const visibleReviews = reviews.slice((currentPage - 1) * REVIEWS_PER_PAGE, currentPage * REVIEWS_PER_PAGE)
-
-    const coordinates = restaurant.location?.coordinates
-
-    const handleOpenYumMaps = () => {
-        if (coordinates && coordinates.length === 2) {
-            navigate(
-                `/nearby?query=${encodeURIComponent(restaurant.name)}&lng=${coordinates[0]}&lat=${coordinates[1]}&placeId=${restaurant._id}`
-            )
-        } else {
-            navigate(`/nearby?query=${encodeURIComponent(restaurant.name)}`)
-        }
-    }
-
     return (
         <section className="px-8 py-12">
-            <div className="mx-auto max-w-7xl">
+            <div className="max-w-7xl mx-auto">
                     
             {/* ------- BACK BUTTON ------- */}
                 <div className="flex items-center justify-between mb-6">
@@ -142,14 +154,18 @@ const RestaurantCard = () => {
                         className="inline-flex items-center gap-2 px-5 py-2 text-sm font-bold text-regal-navy bg-white/70
                         rounded-full shadow-md cursor-pointer transition-colors hover:bg-regal-navy hover:text-white"
                     >
-                        <ArrowLeft className="size-4" strokeWidth={2} />
+                        <ArrowLeft
+                            className="size-4"
+                            strokeWidth={2}
+                        />
                         Quay lại
                     </button>
                 </div>
 
-                <div className="grid grid-cols-[1.05fr_0.95fr] items-center gap-12 my-6 p-6 bg-white/90 rounded-3xl shadow-sm border border-regal-navy/10">
+                <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] items-center gap-6 lg:gap-10 p-5 lg:p-6 my-6 bg-white/90
+                    border border-regal-navy/10 rounded-3xl shadow-sm">
             {/* ------- LEFT BLOCK (HÌNH ẢNH) ------- */}
-                    <div className="relative aspect-[4/3] overflow-hidden rounded-2xl shadow-lg bg-beige">
+                    <div className="relative aspect-[4/3] rounded-2xl shadow-lg overflow-hidden bg-beige">
                         <img
                             src={restaurant.image_url || reviews.find((r) => r.images?.length)?.images[0] || FALLBACK_FOOD_IMAGE}
                             alt={restaurant.name}
@@ -159,35 +175,37 @@ const RestaurantCard = () => {
                             }}
                             className="size-full object-cover"
                         />
-                        <div className="absolute inset-0 bg-black/20 pointer-events-none" />
-                        <span className="absolute bottom-4 left-4 px-5 py-2 text-sm font-black uppercase tracking-wider text-regal-navy 
-                        rounded-full bg-white/90 backdrop-blur-3xl shadow-sm"
+                        <div className="absolute inset-0 pointer-events-none bg-black/20" />
+                        <span className="absolute bottom-4 left-4 px-5 py-2 font-black tracking-wider uppercase text-sm text-regal-navy
+                            bg-white/90 rounded-full shadow-sm backdrop-blur-3xl"
                         >
                             {restaurant.category || "Quán ăn"}
                         </span>
                     </div>
 
             {/* ------- RIGHT BLOCK (THÔNG TIN & HÀNH ĐỘNG) ------- */}
-                    <div className="py-2">
-                        <p className="inline-flex items-center gap-3 mb-6 px-5 py-2 text-sm font-black 
-                        tracking-widest uppercase text-regal-navy rounded-full bg-royal-gold/40"
+                    <div className="min-w-0 py-2 mr-6">
+                        <p className="inline-flex items-center gap-3 mb-3 px-6 py-2 font-black tracking-widest uppercase 
+                        text-xs text-regal-navy bg-royal-gold/40 rounded-3xl"
                         >
-                            <span className="size-3 rounded-full bg-tomato" />
+                            <span className="size-2 rounded-full bg-tomato" />
                             Điểm hẹn đáng thử
                         </p>
 
-                        <h1 className="break-words font-heading text-4xl sm:text-5xl font-extrabold uppercase leading-tight text-regal-navy">
+                        <h1 className="font-heading font-extrabold leading-[1.08] uppercase text-4xl text-regal-navy 
+                        break-words"
+                        >
                             {restaurant.name}
                         </h1>
 
-                        <div className="mt-6 flex flex-wrap items-center gap-6">
-                            <span className="inline-flex items-center gap-2 font-semibold text-regal-navy/70">
-                                <MapPin className="size-6 text-sandy-brown" />
+                        <div className="mt-10 flex flex-wrap items-center gap-10">
+                            <span className="inline-flex items-center gap-1 font-semibold text-sm text-regal-navy/70">
+                                <MapPin className="size-5 text-sandy-brown" />
                                 {restaurant.district || "TP. HCM"}
                             </span>
                         
-                            <span className="inline-flex items-center gap-2 font-bold text-regal-navy">
-                                <Star className="size-6 fill-current text-royal-gold" />
+                            <span className="inline-flex items-center gap-1 font-bold text-sm text-regal-navy">
+                                <Star className="size-5 fill-current text-royal-gold" />
                                 {Number(restaurant.rating || 0).toFixed(1)}
                                 <span className="font-medium text-regal-navy/50">
                                     ({Number(restaurant.total_reviews || 0).toLocaleString("vi-VN")} đánh giá)
@@ -195,18 +213,18 @@ const RestaurantCard = () => {
                             </span>
                         </div>
 
-                        <p className="mt-6 max-w-xl text-base leading-7 text-regal-navy/70">
+                        <p className="mt-6 max-w-xl text-regal-navy/70">
                             Một địa điểm ẩm thực được cộng đồng ghé thăm và chia sẻ trải nghiệm. Xem
                             đánh giá thực tế bên dưới để chọn món hợp gu cho lần đi ăn tiếp theo của bạn.
                         </p>
 
                         {/* HÀNG NÚT BẢN ĐỒ YUM MAPS & LƯU YÊU THÍCH */}
-                        <div className="mt-8 flex flex-wrap items-center gap-4">
+                        <div className="mt-12 w-full flex flex-wrap items-center gap-3">
                             <button
                                 type="button"
                                 onClick={handleOpenYumMaps}
-                                className="inline-flex items-center gap-2.5 px-7 py-3.5 text-sm font-bold text-white shadow-lg 
-                                shadow-regal-navy/20 rounded-full bg-regal-navy transition-all hover:-translate-y-1 hover:bg-tomato cursor-pointer"
+                                className="inline-flex items-center gap-2 px-6 py-3 text-sm font-bold text-white shadow-lg 
+                                shadow-regal-navy/20 rounded-2xl bg-regal-navy hover:-translate-y-1 hover:bg-tomato cursor-pointer"
                             >
                                 <Compass className="size-5 text-royal-gold" />
                                 Mở bản đồ Yum Maps
@@ -215,27 +233,56 @@ const RestaurantCard = () => {
                             <button
                                 type="button"
                                 onClick={() => toggleRestaurantFavorite(id)}
-                                className={`inline-flex items-center gap-2.5 px-6 py-3.5 text-sm font-bold rounded-full shadow-md transition-all cursor-pointer ${
+                                className={`inline-flex items-center gap-2 px-6 py-3 font-bold text-sm rounded-2xl
+                                    shadow-md transition-all cursor-pointer hover:-translate-y-1 ${
                                     isFavorite
                                         ? "bg-royal-gold text-regal-navy shadow-royal-gold/30 hover:bg-tomato hover:text-white"
                                         : "bg-white text-regal-navy border border-regal-navy/25 hover:bg-royal-gold/30"
                                 }`}
                             >
-                                <Bookmark className="size-5" fill={isFavorite ? "currentColor" : "none"} />
+                                <Bookmark
+                                    className="size-5"
+                                    fill={isFavorite ? "currentColor" : "none"}
+                                />
                                 {isFavorite ? "Đã lưu vào Yêu thích" : "Lưu quán yêu thích"}
                             </button>
-                            <button type="button" onClick={openReview} aria-label={composerRestaurant === id ? "Ẩn phần viết review" : "Viết review về quán này"} title={composerRestaurant === id ? "Ẩn phần viết review" : "Viết review về quán này"} aria-expanded={composerRestaurant === id && isAuthenticated} aria-controls="restaurant-review-composer" className="inline-flex size-12 shrink-0 items-center justify-center rounded-full border border-regal-navy/20 bg-white text-regal-navy shadow-sm transition-colors hover:bg-royal-gold focus-visible:outline-2 focus-visible:outline-tomato cursor-pointer">
-                                <Pencil className="size-5" />
+                            <button
+                                type="button"
+                                onClick={openReview}
+                                aria-label={composerRestaurant === id ? "Ẩn phần viết review" : "Viết review về quán này"}
+                                title={composerRestaurant === id ? "Ẩn phần viết review" : "Viết review về quán này"}
+                                aria-expanded={composerRestaurant === id && isAuthenticated}
+                                aria-controls="restaurant-review-composer"
+                                className="inline-flex items-center justify-center size-11 shrink-0 text-regal-navy bg-white
+                                    border border-regal-navy/20 rounded-full shadow-sm transition-colors cursor-pointer
+                                    hover:bg-royal-gold focus-visible:outline-2 focus-visible:outline-tomato"
+                            >
+                                <Pencil className="size-4" />
                             </button>
                         </div>
                     </div>
                 
                 </div>
         
-                {composerMounted === id && isAuthenticated && <div hidden={composerRestaurant !== id} ref={composer} id="restaurant-review-composer" className="mx-auto my-8 max-w-3xl scroll-mt-28">
-                    <h2 className="mb-4 text-xl font-bold text-regal-navy">Viết review về {restaurant.name}</h2>
-                    <CreatePost key={id} onCreate={createRestaurantReview} fixedRestaurant={restaurant} initiallyExpanded expandSignal={expandSignal} onCollapse={() => setComposerRestaurant(null)} />
-                    {posted && <p role="status" className="mt-3 text-sm font-semibold text-regal-navy">Đã đăng review! Bài viết xuất hiện ở quán này và trang Khám phá.</p>}
+                {composerMounted === id && isAuthenticated && <div hidden={composerRestaurant !== id} ref={composer} id="restaurant-review-composer" className="mx-auto my-10 max-w-3xl scroll-mt-28">
+                    <h2 className="mb-4 text-xl text-center font-bold text-regal-navy">
+                        Viết review về {restaurant.name}
+                    </h2>
+                    <CreatePost 
+                        key={id} 
+                        onCreate={createRestaurantReview} 
+                        fixedRestaurant={restaurant} 
+                        initiallyExpanded expandSignal={expandSignal} 
+                        onCollapse={() => setComposerRestaurant(null)}
+                     />
+                    {posted && (
+                        <p
+                            role="status"
+                            className="mt-3 font-semibold text-sm text-regal-navy"
+                        >
+                            Đã đăng review! Bài viết xuất hiện ở quán này và trang Khám phá.
+                        </p>
+                    )}
                 </div>}
             {/* ------- COMMENT + RATING REVIEW THỰC KHÁCH ------- */}    
                 <div className="mt-16 pt-8 border-t border-regal-navy/30">

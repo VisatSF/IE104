@@ -3,8 +3,10 @@ import fallbackImage from "@/assets/images/NoImagePost.jpg"
 import { Link } from "react-router-dom"
 
 export default function _Map_Card({ place, distanceKm, onDirections }) {
+	// Dùng ảnh mặc định nếu ảnh quán lỗi và chuyển đích đến cho thao tác chỉ đường.
 	return (
-		<article className="w-52 text-left font-sans bg-white border border-regal-navy/10 rounded-xl shadow-lg shadow-regal-navy/15 overflow-hidden">
+		<article className="w-52 font-sans text-left bg-white border border-regal-navy/10 rounded-xl
+			shadow-lg shadow-regal-navy/15 overflow-hidden">
 			<div className="relative h-28 bg-background overflow-hidden">
 				<img
 					src={place.image || fallbackImage}
@@ -20,7 +22,8 @@ export default function _Map_Card({ place, distanceKm, onDirections }) {
 					title={`Chỉ đường đến ${place.name}`}
 					aria-label={`Chỉ đường đến ${place.name}`}
 					onClick={() => onDirections(place)}
-					className="absolute top-2 left-2 flex items-center justify-center size-9 text-white bg-regal-navy rounded-full shadow-md transition-colors hover:text-regal-navy hover:bg-royal-gold"
+					className="absolute top-2 left-2 flex items-center justify-center size-9 text-white bg-regal-navy
+						rounded-full shadow-md transition-colors hover:text-regal-navy hover:bg-royal-gold"
 				>
 					<Navigation className="size-4" />
 				</button>
@@ -35,7 +38,8 @@ export default function _Map_Card({ place, distanceKm, onDirections }) {
 					<Link
 						to={`/restaurant/${place.id}`}
 						title={`Xem chi tiết ${place.name}`}
-						className="inline-flex shrink-0 items-center gap-1 px-2 py-1 font-bold text-white bg-regal-navy rounded-md transition-colors hover:text-regal-navy hover:bg-royal-gold"
+						className="inline-flex items-center gap-1 shrink-0 px-2 py-1 font-bold text-white bg-regal-navy rounded-md
+							transition-colors hover:text-regal-navy hover:bg-royal-gold"
 					>
 						Chi tiết
 						<ArrowUpRight className="size-3.5" />

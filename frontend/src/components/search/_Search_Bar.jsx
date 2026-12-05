@@ -2,9 +2,10 @@ import { ArrowDownWideNarrow, Search } from "lucide-react"
 import { sortOptions } from "../../constants/searchOptions"
 
 
+// Cho phép tìm kiếm bằng Enter và cập nhật lựa chọn sắp xếp trong menu.
 const _Search_Bar = ({ query, onQueryChange, sortValue, onSortChange }) => (
   
-    <div className="max-w-4xl w-full h-20 mx-auto px-8 py-4 mb-20
+    <div className="max-w-4xl w-full h-20 px-8 py-4 mx-auto mb-20
     bg-white/50 border border-white/90 rounded-lg shadow-2xl"
     >    
         <form 
@@ -57,6 +58,7 @@ const _Search_Bar = ({ query, onQueryChange, sortValue, onSortChange }) => (
                             type="button"
                             aria-pressed={sortValue === option.value}
                             onClick={(event) => {
+                                // Cập nhật tiêu chí rồi đóng menu sắp xếp đang mở.
                                 onSortChange(option.value)
                                 event.currentTarget.closest("details").open = false
                             }}

@@ -2,12 +2,18 @@ import { Layer, Source } from "react-map-gl/mapbox"
 import { createRadiusFeature } from "@/utils/mapHelper"
 
 export default function _Map_RadarOverlay({ location, radiusMeters }) {
-	if (!location) return null
+	// Chuyển vị trí và bán kính thành feature GeoJSON cho Mapbox.
+	const data = location ? createRadiusFeature(location, radiusMeters) : null
 
-	const data = createRadiusFeature(location, radiusMeters)
+	// Không vẽ vòng bán kính cho tới khi có vị trí người dùng.
+	if (!data) return null
 
 	return (
-		<Source id="nearby-radius" type="geojson" data={data}>
+		<Source
+			id="nearby-radius"
+			type="geojson"
+			data={data}
+		>
 			<Layer
 				id="nearby-radius-fill"
 				type="fill"

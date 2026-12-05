@@ -3,6 +3,7 @@ import { Heart, MessageCircle, Bookmark, TrendingUp } from "lucide-react"
 const engagement = (post) => (post.likes || 0) + (post.comments?.length || 0) + (post.saves || 0)
 
 export default function _Feed_TrendPost({ posts, onSelectPost }) {
+	// Xếp hạng theo tổng lượt tương tác và chỉ giữ ba bài nổi bật nhất.
 	const trendingPosts = [...posts]
 		.sort((first, second) => engagement(second) - engagement(first))
 		.slice(0, 3)

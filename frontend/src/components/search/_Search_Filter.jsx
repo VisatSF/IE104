@@ -1,15 +1,31 @@
+import { useEffect, useRef } from "react"
 import { Check, ChevronDown, Image, MapPin, RotateCcw, Star, Utensils, X } from "lucide-react"
-
 import { ratingOptions } from "../../constants/searchOptions"
 
 
-const FilterDropdown = ({ label, Icon, list, select, onToggle }) => (
-  <details className="group relative">
+const FilterDropdown = ({ label, Icon, list, select, onToggle }) => {
+  const dropdownRef = useRef(null)
+
+  // Đóng danh sách lựa chọn khi người dùng click ra ngoài dropdown.
+  useEffect(() => {
+    const closeOnOutsideClick = (event) => {
+      const dropdown = dropdownRef.current
+      if (dropdown && !dropdown.contains(event.target)) {
+        dropdown.open = false
+      }
+    }
+
+    document.addEventListener("pointerdown", closeOnOutsideClick)
+    return () => document.removeEventListener("pointerdown", closeOnOutsideClick)
+  }, [])
+
+  return (
+  <details ref={dropdownRef} className="group relative">
     
 
     {/* --------------------------------------- FILTER BUTTON -------------------------------------------- */}
-    <summary className="flex items-center justify-between h-12 px-4 text-sm font-semibold text-regal-navy 
-    bg-transparent cursor-pointer border-regal-navy/20 border rounded-lg list-none duration-250 
+    <summary className="flex items-center justify-between h-12 px-4 font-semibold text-sm text-regal-navy
+    bg-transparent border border-regal-navy/20 rounded-lg list-none cursor-pointer duration-250
     hover:bg-beige/40 hover:border-regal-navy/40 focus-within:border-tomato focus-within:ring 
     focus-within:ring-tomato"
     >
@@ -41,11 +57,12 @@ const FilterDropdown = ({ label, Icon, list, select, onToggle }) => (
     </summary>
 
 
-    <div className="absolute left-0 top-[calc(100%+6px)] z-30 max-h-58 w-full overflow-y-auto 
-    rounded-lg border border-regal-navy/20 bg-white p-2 shadow-2xl"
+    <div className="absolute top-[calc(100%+6px)] left-0 z-30 max-h-58 w-full p-2 overflow-y-auto
+    bg-white border border-regal-navy/20 rounded-lg shadow-2xl"
     >
       {list.map((item) => {
 
+        // Đánh dấu các mục đã chọn để hiển thị trạng thái checkbox tương ứng.
         const checked = select.includes(item)
         return (
 
@@ -64,7 +81,10 @@ const FilterDropdown = ({ label, Icon, list, select, onToggle }) => (
               ? "border-tomato bg-tomato text-white" 
               : "border-regal-navy/40 bg-white text-transparent"}`}
             >
-              <Check className="size-3" strokeWidth={4} />
+              <Check
+                className="size-3"
+                strokeWidth={4}
+              />
             </span>
 
             <span className="flex-1">
@@ -79,7 +99,8 @@ const FilterDropdown = ({ label, Icon, list, select, onToggle }) => (
 
 
   </details>
-)
+  )
+}
 
 const _Search_Filter = ({ categoryList, districtList, categories, districts, rating, photos, onCategoryToggle, onDistrictToggle, onChangeRating, onChangePhotos, onClearFilters }) => (
   <aside className="sticky top-24 flex-1 h-full">

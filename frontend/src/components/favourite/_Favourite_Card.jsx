@@ -2,8 +2,9 @@ import { Bookmark } from "lucide-react"
 import fallbackImage from "@/assets/images/NoImagePost.jpg"
 
 export default function _Favourite_Card({ item, selected, onSelect, onToggleSave }) {
+	// Dùng ảnh dự phòng nếu URL của item không tải được.
 	return (
-		<article className={`relative min-w-0 overflow-hidden rounded-2xl transition-all 
+		<article className={`relative min-w-0 rounded-2xl transition-all overflow-hidden
 		${selected
 			? "border-tomato ring-2 ring-tomato/20"
 			: "border-regal-navy/10 hover:border-regal-navy/30 hover:shadow-md"
@@ -40,9 +41,13 @@ export default function _Favourite_Card({ item, selected, onSelect, onToggleSave
 				aria-label={`Bỏ lưu ${item.name}`}
 				title="Bỏ lưu"
 				onClick={() => onToggleSave(item)}
-				className="absolute top-2 right-2 flex size-9 items-center justify-center text-regal-navy bg-white/90 rounded-full shadow-md transition-colors hover:text-white hover:bg-tomato"
+				className="absolute top-2 right-2 flex items-center justify-center size-9 text-regal-navy
+					bg-white/90 rounded-full shadow-md transition-colors hover:text-white hover:bg-tomato"
 			>
-				<Bookmark className="size-4" fill="currentColor" />
+				<Bookmark
+					className="size-4"
+					fill="currentColor"
+				/>
 			</button>
 		</article>
 	)

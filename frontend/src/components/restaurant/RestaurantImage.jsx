@@ -1,13 +1,13 @@
 import { useState } from "react"
 import { restaurantAPI } from "@/services/api"
 
-// Verified replacement supplied for the expired BROS KOREA photo.
+// Thay URL ảnh đã hết hạn bằng ảnh mới đã được xác minh.
 const imageReplacements = new Map([
   ["https://lh3.googleusercontent.com/gps-cs-s/ANWiy9SRRNNv9VRuIUPFZWgQeclF8Chv78akb9rswx_yJrYaUhV015fD-jM2Xz-cTC6kJtiMW4En14ZNQTjYOjrD40F_1rKHa6c3p4SFJxGHv8L5qvLHqa93Eu6V9KEMevwsDOCnVl4F=w408-h725-k-no",
     "https://lh3.googleusercontent.com/grass-cs/AABkmLezAV9vBRavB8IFRozO271smt1d9rYAFqhsIL-i9DOC05p92LqAi0SM1yzrJvW8E4MFNAAj_f-qoDR1vBAoJapfPDlCIUlGvgpjthqJm0gnH1MMUXUisFEBy-ScutF-OONU21Je=w800-h600-k-no"],
 ])
 
-// Reset failed candidates when a card receives a different restaurant/image.
+// Tạo lại danh sách ứng viên khi card nhận nhà hàng hoặc ảnh khác.
 export default function RestaurantImage(props) {
   const src = imageReplacements.get(props.src) || props.src
   return <ImageCandidates key={`${props.restaurantId}:${src}`} {...props} src={src} />
@@ -19,6 +19,7 @@ function ImageCandidates({ restaurantId, src, alt, className }) {
   const [requested, setRequested] = useState(false)
   const [loading, setLoading] = useState(false)
 
+  // Thử lần lượt URL ảnh dự phòng, chỉ gọi API một lần cho mỗi ảnh chính.
   const handleError = async () => {
     if (index + 1 < candidates.length) {
       setIndex(index + 1)
@@ -30,6 +31,7 @@ function ImageCandidates({ restaurantId, src, alt, className }) {
       try {
         const response = await restaurantAPI.getById(restaurantId)
         const restaurant = response.data?.restaurant
+        // Loại URL trùng, rỗng và đã thử trước khi thêm ứng viên mới.
         const alternatives = [...new Set([
           restaurant?.image_url,
           ...(restaurant?.reviews || []).flatMap(review => review.images || []),
@@ -49,11 +51,24 @@ function ImageCandidates({ restaurantId, src, alt, className }) {
   }
 
   if (loading || !candidates[index]) {
-    return <div role="img" aria-label={`Ảnh ${alt} chưa khả dụng`} className={`${className} flex items-center justify-center bg-beige text-xs text-regal-navy/60`}>
-      {loading ? "Đang tải ảnh khác…" : "Chưa có ảnh khả dụng"}
-    </div>
+    return (
+      <div
+        role="img"
+        aria-label={`Ảnh ${alt} chưa khả dụng`}
+        className={`${className} flex items-center justify-center bg-beige text-xs text-regal-navy/60`}
+      >
+        {loading ? "Đang tải ảnh khác…" : "Chưa có ảnh khả dụng"}
+      </div>
+    )
   }
 
-  return <img src={candidates[index]} alt={alt} className={className}
-    loading="lazy" onError={handleError} />
+  return (
+    <img
+      src={candidates[index]}
+      alt={alt}
+      className={className}
+      loading="lazy"
+      onError={handleError}
+    />
+  )
 }

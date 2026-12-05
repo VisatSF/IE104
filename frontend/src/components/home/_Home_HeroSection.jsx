@@ -7,15 +7,17 @@ import { PillBadges } from "../../constants/pillBadgesHeroSection"
 
 
 export default function _Home_HeroSection() {
-  const [query, setQuery] = useState("")
   const navigate = useNavigate()
+  const [query, setQuery] = useState("")
 
+  // Tạo URL tìm kiếm chỉ thêm tham số khi người dùng có nhập lựa chọn.
   const goTo_SearchPage = ({ query: optionQuery = "" } = {}) => {
     const params = new URLSearchParams()
     if (optionQuery) params.set("q", optionQuery)
     navigate(`/search${params.size ? `?${params.toString()}` : ""}`)
   }
 
+  // Ngăn submit mặc định và chuyển từ từ khóa hiện tại sang trang tìm kiếm.
   const handleSubmit = (event) => {
     event.preventDefault()
     goTo_SearchPage({ query: query.trim() })
@@ -126,7 +128,10 @@ export default function _Home_HeroSection() {
           bg-white/90 border-white/80 border rounded-2xl shadow-xl shadow-regal-navy/10"
           >
             <span className="flex size-11 items-center justify-center rounded-xl bg-royal-gold/35 text-sandy-brown">
-              <Star aria-hidden="true" className="size-5 fill-current" />
+              <Star
+                aria-hidden="true"
+                className="size-5 fill-current"
+              />
             </span>
             <span>
               <span className="block text-lg font-extrabold leading-4 text-regal-navy">4.9/5</span>

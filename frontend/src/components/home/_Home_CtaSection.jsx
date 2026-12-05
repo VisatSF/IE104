@@ -6,7 +6,8 @@ import ctaBanner from "@/assets/images/CtaBanner.png"
 export default function _Home_CtaSection() {
   return (
     <section className="h-[420px] px-24 mb-12">
-      <div className="relative max-w-7xl h-full mx-auto bg-sandy-brown/80
+      <div className="relative max-w-7xl h-full mx-auto
+      bg-sandy-brown/80
       border border-white/80 rounded-2xl shadow-2xl overflow-hidden"
       >
 
