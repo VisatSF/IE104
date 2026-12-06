@@ -1,15 +1,31 @@
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { ArrowRight, Heart, MapPin, Star, Loader2 } from "lucide-react"
-import { Link } from "react-router-dom"
+import { Link, useSearchParams } from "react-router-dom"
 import { restaurantAPI } from "@/services/api"
 import { useAuth } from "@/context/AuthContext"
 import RestaurantImage from "@/components/restaurant/RestaurantImage"
 
 export default function HomeFeatureRestaurant() {
   const { isRestaurantFavorited, toggleRestaurantFavorite } = useAuth()
+  const [searchParams, setSearchParams] = useSearchParams()
+
+  const rawPage = Number.parseInt(searchParams.get("page") || "1", 10)
+  const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1
+
+  const setPage = useCallback((nextValue) => {
+    setSearchParams((prev) => {
+      const prevPageRaw = Number.parseInt(prev.get("page") || "1", 10)
+      const prevPage = Number.isFinite(prevPageRaw) && prevPageRaw >= 1 ? prevPageRaw : 1
+      const target = typeof nextValue === "function" ? nextValue(prevPage) : nextValue
+      const safePage = Math.max(1, Number(target) || 1)
+      const next = new URLSearchParams(prev)
+      if (safePage <= 1) next.delete("page")
+      else next.set("page", String(safePage))
+      return next
+    }, { replace: true })
+  }, [setSearchParams])
 
   const [restaurants, setRestaurants] = useState([])
-  const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
   const [pages, setPages] = useState(0)
   const [error, setError] = useState("")
@@ -57,7 +73,7 @@ export default function HomeFeatureRestaurant() {
 
     fetchFeatured()
     return () => { active = false }
-  }, [page, retry])
+  }, [page, retry, setPage])
 
 
   return (

@@ -1,7 +1,7 @@
 import CreatePost from "@/components/feed/_Feed_CreatePost"
 import { rememberRestaurant } from "@/utils/feedPreferences"
 import { useState, useEffect, useRef } from "react"
-import { useNavigate, useParams } from "react-router-dom"
+import { useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { ArrowLeft, Compass, MapPin, Star, Bookmark, Loader2, Pencil } from "lucide-react"
 import Pagination from "@/components/restaurant/Pagination"
 import { restaurantAPI, postAPI } from "@/services/api"
@@ -14,26 +14,37 @@ const FALLBACK_REVIEW_IMAGE = "https://images.unsplash.com/photo-1555396273-367e
 const RestaurantCard = () => {
     const { id } = useParams()
     const navigate = useNavigate()
+    const [searchParams, setSearchParams] = useSearchParams()
     const { isRestaurantFavorited, toggleRestaurantFavorite, isAuthenticated, openLoginModal } = useAuth()
 
     const composer = useRef(null)
 
     const [restaurant, setRestaurant] = useState(null)
     const [loading, setLoading] = useState(true)
-    const [pagination, setPagination] = useState({ restaurantId: id, page: 1 })
 
     const [composerRestaurant, setComposerRestaurant] = useState(null)
     const [composerMounted, setComposerMounted] = useState(null)
     const [posted, setPosted] = useState(false)
     const [expandSignal, setExpandSignal] = useState(0)
 
-    // Chọn trang hiện tại và dữ liệu review dựa trên nhà hàng đang mở.
-    const currentPage = pagination.restaurantId === id ? pagination.page : 1
+    // Chọn trang hiện tại và dữ liệu review dựa trên nhà hàng đang mở (lưu trên URL để nhớ khi Back).
     const reviews = restaurant?.reviews || []
     const pageCount = Math.max(1, Math.ceil(reviews.length / REVIEWS_PER_PAGE))
+    const rawPage = Number.parseInt(searchParams.get("page") || "1", 10)
+    const currentPage = Math.min(pageCount, Math.max(1, Number.isFinite(rawPage) ? rawPage : 1))
     const visibleReviews = reviews.slice((currentPage - 1) * REVIEWS_PER_PAGE, currentPage * REVIEWS_PER_PAGE)
     const coordinates = restaurant?.location?.coordinates
     const isFavorite = isRestaurantFavorited(id)
+
+    const setPage = (nextPage) => {
+        const safePage = Math.max(1, Number(nextPage) || 1)
+        setSearchParams((prev) => {
+            const next = new URLSearchParams(prev)
+            if (safePage <= 1) next.delete("page")
+            else next.set("page", String(safePage))
+            return next
+        }, { replace: true })
+    }
 
     // Mở hoặc đóng composer, đồng thời yêu cầu đăng nhập nếu cần.
     const openReview = () => {
@@ -61,7 +72,7 @@ const RestaurantCard = () => {
             reviewer_name: post.author?.fullName || post.author?.username || "Bạn",
             rating: `${post.rating} sao`, content: post.content, images: post.images || [], relative_time: "Vừa xong",
         }, ...(current.reviews || [])]} : current)
-        setPagination({restaurantId: id, page: 1})
+        setPage(1)
         setPosted(true)
         return post
     }
@@ -370,7 +381,7 @@ const RestaurantCard = () => {
                         currentPage={currentPage}
                         onPageChange={(page) => {
                             if (page >= 1 && page <= pageCount) {
-                                setPagination({ restaurantId: id, page })
+                                setPage(page)
                             }
                         }}
                     />

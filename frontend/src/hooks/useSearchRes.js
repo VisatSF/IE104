@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect, useCallback, useRef } from "react"
 import { useSearchParams } from "react-router-dom"
 import { RESULTS_PER_PAGE } from "../constants/searchOptions"
 import { restaurantAPI } from "@/services/api"
@@ -6,14 +6,20 @@ import { restaurantAPI } from "@/services/api"
 export const useSearchRes = () => {
     const [searchParams, setSearchParams] = useSearchParams()
 
-    // CORE STATES CỦA SEARCHPAGE
+    // CORE STATES CỦA SEARCHPAGE (khôi phục từ URL để nhớ khi Back)
     const [query, setQuery] = useState(() => searchParams.get("q") || "")
-    const [sort, setSort] = useState("recommended")
+    const [sort, setSort] = useState(() => searchParams.get("sort") || "recommended")
     const [categories, setCategories] = useState(() => searchParams.getAll("category"))
     const [districts, setDistricts] = useState(() => searchParams.getAll("district"))
-    const [rating, setRating] = useState(0)
-    const [photos, setPhotos] = useState(false)
-    const [currentPage, setCurrentPage] = useState(1)
+    const [rating, setRating] = useState(() => {
+        const raw = Number(searchParams.get("minRating") || "0")
+        return Number.isFinite(raw) && raw > 0 ? raw : 0
+    })
+    const [photos, setPhotos] = useState(() => searchParams.get("hasPhotos") === "true")
+    const [currentPage, setCurrentPage] = useState(() => {
+        const raw = Number.parseInt(searchParams.get("page") || "1", 10)
+        return Number.isFinite(raw) && raw >= 1 ? raw : 1
+    })
 
     // Dữ liệu kết nối từ Backend API
     const [categoryList, setCategoryList] = useState([])
@@ -41,22 +47,31 @@ export const useSearchRes = () => {
         return () => { isMounted = false }
     }, [])
 
-    // CHANGE URL MỖI KHI QUERY + FILTER THAY ĐỔI
+    // CHANGE URL MỖI KHI QUERY + FILTER + TRANG THAY ĐỔI
     useEffect(() => {
         const params = new URLSearchParams()
         if (query.trim()) params.set("q", query.trim())
+        if (sort && sort !== "recommended") params.set("sort", sort)
 
         categories.forEach((cat) => params.append("category", cat))
         districts.forEach((dist) => params.append("district", dist))
+        if (rating > 0) params.set("minRating", String(rating))
+        if (photos) params.set("hasPhotos", "true")
+        if (currentPage > 1) params.set("page", String(currentPage))
 
         if (params.toString() !== searchParams.toString()) {
             setSearchParams(params, { replace: true })
         }
-    }, [query, categories, districts, setSearchParams, searchParams])
+    }, [query, sort, categories, districts, rating, photos, currentPage, setSearchParams, searchParams])
 
-    // RESET PAGE VỀ 1 MỖI KHI BỘ LỌC THAY ĐỔI
+    // RESET PAGE VỀ 1 CHỈ KHI BỘ LỌC THỰC SỰ THAY ĐỔI SAU LẦN MOUNT ĐẦU
+    const prevFilterKey = useRef(JSON.stringify({ categories, districts, photos, rating, query, sort }))
     useEffect(() => {
-        setCurrentPage(1)
+        const nextKey = JSON.stringify({ categories, districts, photos, rating, query, sort })
+        if (prevFilterKey.current !== nextKey) {
+            prevFilterKey.current = nextKey
+            setCurrentPage(1)
+        }
     }, [categories, districts, photos, rating, query, sort])
 
     // FETCH DANH SÁCH QUÁN ĂN TỪ BACKEND
