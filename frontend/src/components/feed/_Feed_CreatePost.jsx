@@ -1,4 +1,4 @@
-import { ImagePlus, Send, X, ChevronUp, Loader2, Star } from "lucide-react"
+import { ImagePlus, MapPin, Send, X, ChevronUp, Loader2, Star } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { useAuth } from "@/context/AuthContext"
 import RestaurantTagPicker from "./RestaurantTagPicker"
@@ -117,7 +117,7 @@ export default function CreatePost({ onCreate, fixedRestaurant = null, initially
   return (
     <form
       onSubmit={submit}
-      className="p-4 bg-white border border-regal-navy/5 rounded-3xl shadow-sm"
+      className="p-5 sm:p-6 bg-white/95 border border-regal-navy/10 rounded-3xl shadow-lg shadow-regal-navy/5"
     >
       <input
         ref={fileInput}
@@ -198,24 +198,25 @@ export default function CreatePost({ onCreate, fixedRestaurant = null, initially
             ref={textInput}
             aria-label="Nội dung review"
             required
-            rows={3}
+            rows={4}
             maxLength={10000}
             value={content}
             onChange={e => setContent(e.target.value)}
             placeholder="Quán có gì khiến bạn muốn quay lại?"
-            className="w-full p-4 font-normal text-sm leading-6 text-regal-navy
-              bg-beige/40 border border-transparent outline-none rounded-2xl
-              resize-y placeholder:text-regal-navy/40
-              focus:border-regal-navy/15 focus:bg-beige/60"
+            className="w-full min-h-[108px] p-4 font-normal text-sm leading-6 text-regal-navy
+              bg-beige/35 border border-regal-navy/10 outline-none rounded-2xl
+              resize-y transition-colors placeholder:text-regal-navy/40
+              focus:border-tomato/50 focus:bg-beige/55"
           />
-          <div className="mt-3 grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2">
+          <div className="mt-3.5 grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2">
             {fixedRestaurant ? (
               <div
                 title={fixedRestaurant.name}
-                className="min-w-0 px-3 py-3 font-semibold text-sm text-regal-navy
-                  bg-beige/50 rounded-xl"
+                className="flex items-center gap-2 min-w-0 h-12 px-3.5 font-bold text-sm text-regal-navy
+                  bg-beige/45 border border-regal-navy/10 rounded-xl"
               >
-                {fixedRestaurant.name}
+                <MapPin className="size-4 shrink-0 text-tomato" aria-hidden="true" />
+                <span className="truncate">{fixedRestaurant.name}</span>
               </div>
             ) : (
               <RestaurantTagPicker
@@ -224,21 +225,21 @@ export default function CreatePost({ onCreate, fixedRestaurant = null, initially
                 disabled={busy}
               />
             )}
-            <div className="flex flex-wrap items-center justify-between min-w-0 h-12 gap-2 
-            px-3 py-auto bg-beige/40 border border-regal-navy/5 rounded-xl">
-              <span className="pl-2 font-medium text-sm text-regal-navy/50">
-                Đánh giá:
+            <div className="flex items-center justify-between min-w-0 h-12 gap-2
+            px-3.5 bg-beige/45 border border-regal-navy/10 rounded-xl">
+              <span className="font-semibold text-sm text-regal-navy/70 whitespace-nowrap">
+                Đánh giá
               </span>
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
                 <div
                   role="radiogroup"
                   aria-label="Đánh giá quán từ 1 đến 5 sao"
-                  className="flex items-center "
+                  className="flex items-center gap-0.5"
                 >
                   {[1, 2, 3, 4, 5].map(n => (
                     <label
                       key={n}
-                      className="relative rounded-lg cursor-pointer"
+                      className="relative rounded-full cursor-pointer"
                     >
                       <input
                         type="radio"
@@ -250,15 +251,15 @@ export default function CreatePost({ onCreate, fixedRestaurant = null, initially
                         className="peer sr-only"
                       />
                       <span
-                        className={`flex items-center justify-center size-8 rounded-full
+                        className={`flex items-center justify-center size-7 rounded-full transition-colors
                           peer-focus-visible:outline-2 peer-focus-visible:outline-regal-navy
-                          peer-disabled:cursor-not-allowed hover:bg-amber-100
+                          peer-disabled:cursor-not-allowed hover:bg-royal-gold/35
                           ${n <= rating ? "text-amber-500" : "text-regal-navy/20"}`}
                       >
                         <Star
                           aria-hidden="true"
                           className="size-4"
-                          strokeWidth={1.5}
+                          strokeWidth={1.75}
                           fill={n <= rating ? "currentColor" : "none"}
                         />
                       </span>
@@ -267,9 +268,9 @@ export default function CreatePost({ onCreate, fixedRestaurant = null, initially
                 </div>
                 <span
                   aria-live="polite"
-                  className="min-w-7 font-semibold text-xs tabular-nums text-regal-navy/65"
+                  className="px-2.5 py-0.5 rounded-full bg-royal-gold/35 font-bold text-xs tabular-nums text-regal-navy"
                 >
-                  [ {rating}/5 ]
+                  {rating}/5
                 </span>
               </div>
             </div>
@@ -316,23 +317,24 @@ export default function CreatePost({ onCreate, fixedRestaurant = null, initially
               type="button"
               onClick={() => fileInput.current?.click()}
               disabled={files.length >= 10}
-              className="inline-flex items-center gap-3 px-3 py-2 font-semibold text-sm text-regal-navy
-                rounded-lg cursor-pointer hover:bg-beige disabled:opacity-40"
+              className="inline-flex items-center gap-2.5 px-4 py-2 font-semibold text-sm text-regal-navy
+                bg-beige/55 rounded-full cursor-pointer transition-colors hover:bg-royal-gold/35 disabled:opacity-40"
             >
               <ImagePlus
-                className="size-5 text-tomato"
+                className="size-4 text-tomato"
               />
               <span>Thêm ảnh</span>
-              <span className="font-normal text-xs text-regal-navy/40">
-                [ {files.length}/10 ]
+              <span className="px-2 py-0.5 rounded-full bg-white/80 font-bold text-xs tabular-nums text-regal-navy/65">
+                {files.length}/10
               </span>
             </button>
             <button
               type="submit"
               disabled={busy || !content.trim()}
-              className="inline-flex items-center gap-2 px-4 py-2 font-semibold text-sm 
-                text-white/80 bg-regal-navy rounded-xl cursor-pointer hover:bg-tomato
-                disabled:cursor-not-allowed disabled:bg-regal-navy/30"
+              className="inline-flex items-center gap-2 px-5 py-2.5 font-bold text-sm
+                text-white bg-regal-navy rounded-full shadow-md shadow-regal-navy/15 cursor-pointer
+                transition-all hover:bg-tomato hover:shadow-tomato/20
+                disabled:cursor-not-allowed disabled:bg-regal-navy/25 disabled:shadow-none"
             >
               {busy ? (
                 <Loader2
