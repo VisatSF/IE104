@@ -1,27 +1,9 @@
 import { searchIntent } from "@/utils/searchIntent"
 import "./mapTypography.css"
-import { Search, Pizza, GlassWater, IceCream, SlidersHorizontal } from "lucide-react"
+import { Search, Pizza, GlassWater, IceCream } from "lucide-react"
 import { MAP_RADIUS_MAX_KM, MAP_RADIUS_MIN_KM } from "@/constants/mapOptions"
 
 const icons = {"Đồ ăn": Pizza, "Nước uống": GlassWater, "Đồ ngọt": IceCream}
-
-function PlaceImage({place}) {
-  const defaultImage = "/images/default-restaurant.png"
-  return <div className="relative flex items-center justify-center h-24 w-24 shrink-0 text-regal-navy/30
-    bg-beige rounded-xl overflow-hidden">
-    <img
-      key={place.image || defaultImage}
-      src={place.image || defaultImage}
-      alt=""
-      loading="lazy"
-      className="relative size-full object-cover"
-      onError={event => {
-        event.currentTarget.onerror = null
-        event.currentTarget.src = defaultImage
-      }}
-    />
-  </div>
-}
 
 export default function MapFilter({
   searchNotice,

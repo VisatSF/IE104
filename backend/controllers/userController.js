@@ -54,18 +54,50 @@ export const updateProfile = async (req, res) => {
 // @access  Private
 export const getUserFavorites = async (req, res) => {
   try {
-    const user = await User.findById(req.user._id)
-      .populate({
-        path: "favoriteRestaurants",
-        select: "name location rating total_reviews image_url source_url district category reviews",
-      })
-      .populate({
-        path: "favoritePosts",
-        populate: [
-          { path: "author", select: "username fullName avatar" },
-          { path: "restaurant", select: "name district category" },
-        ],
+    if (req.query.countsOnly === "true") {
+      const [user, importedPostCount] = await Promise.all([
+        User.findById(req.user._id).select("favoriteRestaurants favoritePosts").lean(),
+        ReviewInteraction.countDocuments({ saves: req.user._id }),
+      ]);
+
+      if (!user) {
+        return res.status(404).json({ message: "Không tìm thấy người dùng" });
+      }
+
+      const [restaurantCount, nativePostCount] = await Promise.all([
+        user.favoriteRestaurants?.length
+          ? Restaurant.countDocuments({ _id: { $in: user.favoriteRestaurants } })
+          : 0,
+        user.favoritePosts?.length
+          ? Post.countDocuments({ _id: { $in: user.favoritePosts } })
+          : 0,
+      ]);
+
+      return res.json({
+        success: true,
+        counts: {
+          restaurants: restaurantCount,
+          posts: nativePostCount + importedPostCount,
+        },
       });
+    }
+
+    const [user, savedInteractions] = await Promise.all([
+      User.findById(req.user._id)
+        .populate({
+          path: "favoriteRestaurants",
+          select: "name location rating total_reviews image_url source_url district category reviews",
+        })
+        .populate({
+          path: "favoritePosts",
+          populate: [
+            { path: "author", select: "username fullName avatar" },
+            { path: "restaurant", select: "name district category" },
+          ],
+        })
+        .lean(),
+      ReviewInteraction.find({ saves: req.user._id }).lean(),
+    ]);
 
     if (!user) {
       return res.status(404).json({ message: "Không tìm thấy người dùng" });
@@ -74,7 +106,7 @@ export const getUserFavorites = async (req, res) => {
     res.json({
       success: true,
       restaurants: (user.favoriteRestaurants || []).filter(Boolean),
-      posts: [...(user.favoritePosts || []).filter(Boolean), ...(await ReviewInteraction.find({saves:req.user._id}).lean()).map(interactionView)],
+      posts: [...(user.favoritePosts || []).filter(Boolean), ...savedInteractions.map(interactionView)],
     });
   } catch (error) {
     console.error("GetUserFavorites error:", error);

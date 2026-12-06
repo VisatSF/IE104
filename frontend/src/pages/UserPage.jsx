@@ -24,12 +24,9 @@ export default function UserPage() {
     let active = true;
     const fetchFavoriteCounts = async () => {
       try {
-        const res = await userAPI.getFavorites();
-        if (active && res.data?.success) {
-          setFavoriteCounts({
-            restaurants: (res.data.restaurants || []).filter(Boolean).length,
-            posts: (res.data.posts || []).filter(Boolean).length,
-          });
+        const res = await userAPI.getFavoriteCounts();
+        if (active && res.data?.success && res.data.counts) {
+          setFavoriteCounts(res.data.counts);
         }
       } catch (err) {
         console.warn("Lỗi tải số lượng yêu thích:", err.message);

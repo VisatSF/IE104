@@ -54,6 +54,7 @@ export const userAPI = {
       headers: { "Content-Type": "multipart/form-data" },
     }),
   getFavorites: () => readOnce("/users/favorites"),
+  getFavoriteCounts: () => readOnce("/users/favorites", { countsOnly: true }),
   toggleFavoriteRestaurant: (restaurantId) =>
     api.post(`/users/favorites/restaurant/${restaurantId}`),
   toggleFavoritePost: (postId) =>
