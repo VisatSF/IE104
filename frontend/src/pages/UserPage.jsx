@@ -196,7 +196,7 @@ export default function UserPage() {
           <div className="mb-8">
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="min-w-0 max-w-full font-extrabold tracking-tight text-3xl text-regal-navy break-words [overflow-wrap:anywhere]">
-                {user.fullName || user.username}
+                {user.fullName || "Thực khách YumPath"}
               </h1>
               <span className="inline-flex items-center gap-1.5 px-3 py-1 font-bold text-xs text-regal-navy
    bg-royal-gold/40 border border-royal-gold/40 rounded-full shadow-xs">
@@ -213,10 +213,6 @@ export default function UserPage() {
                 )}
               </span>
             </div>
-
-            <p className="mt-1 font-semibold text-sm text-regal-navy/60">
-              @{user.username}
-            </p>
 
             {user.bio ? (
               <p className="w-full mt-3 p-3 leading-relaxed text-sm text-regal-navy/80 bg-beige/30 border

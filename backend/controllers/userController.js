@@ -211,14 +211,30 @@ export const toggleFavoritePost = async (req, res) => {
   }
 };
 
-// Public profile: explicitly allow only basic display information.
+// Public profile: explicitly allow only basic display information and aggregate counts.
 export const getPublicProfile = async (req, res) => {
   if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(400).json({message: "ID người dùng không hợp lệ"});
   try {
-    const user = await User.findById(req.params.id).select("username fullName avatar bio createdAt").lean();
+    const user = await User.findById(req.params.id).select("fullName avatar bio createdAt favoriteRestaurants favoritePosts").lean();
     if (!user) return res.status(404).json({message: "Không tìm thấy người dùng"});
-    const {_id, username, fullName, avatar, bio, createdAt} = user;
-    res.json({success: true, user: {_id, username, fullName, avatar, bio, createdAt}});
+    const [favoriteRestaurantsCount, nativePostCount, importedPostCount] = await Promise.all([
+      user.favoriteRestaurants?.length ? Restaurant.countDocuments({ _id: { $in: user.favoriteRestaurants } }) : 0,
+      user.favoritePosts?.length ? Post.countDocuments({ _id: { $in: user.favoritePosts } }) : 0,
+      ReviewInteraction.countDocuments({ saves: user._id }),
+    ]);
+    const {_id, fullName, avatar, bio, createdAt} = user;
+    res.json({
+      success: true,
+      user: {
+        _id,
+        fullName,
+        avatar,
+        bio,
+        createdAt,
+        favoriteRestaurantsCount,
+        savedPostsCount: nativePostCount + importedPostCount,
+      },
+    });
   } catch {
     res.status(500).json({message: "Không tải được hồ sơ người dùng"});
   }
