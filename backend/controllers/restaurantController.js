@@ -99,23 +99,26 @@ async function fuzzyIds(term) {
   const intent = searchIntent(term);
   const normalizedRaw = normalizeSearch(term);
 
-  // Khi người dùng nhập đúng tên loại hình (vd: "nhà hàng", "quán ăn"), ưu tiên khớp trực tiếp theo category.
-  if (intent.foodType && !intent.term && normalizedRaw) {
+  // Khi người dùng nhập tên loại hình (vd: "nhà hàng", "quán ăn", "đồ ăn nhanh", "ăn vặt"),
+  // ưu tiên khớp trực tiếp theo category trước khi suy luận foodType rộng.
+  if (normalizedRaw.length >= 3) {
     const exactCategoryRows = rows.filter(
       (row) => row.category && normalizeSearch(row.category).includes(normalizedRaw)
     );
-    if (exactCategoryRows.length > 0) {
+    if (exactCategoryRows.length > 0 && intent.foodType) {
       return exactCategoryRows.map((row) => row._id);
     }
   }
 
   const matches = createFuzzyMatcher(intent.term);
   const districtMatch = intent.term.match(DISTRICT_PREFIX_RE);
-  const districtCoreMatcher = districtMatch ? createFuzzyMatcher(districtMatch[1].trim()) : null;
+  const districtCore = districtMatch ? districtMatch[1].trim() : "";
+  const districtCoreMatcher = districtCore ? createFuzzyMatcher(districtCore) : null;
 
   const venueMatch = intent.term.match(VENUE_PREFIX_RE);
   const isDistrictQuan = /^quan\s+/.test(intent.term) && KNOWN_DISTRICT_AFTER_QUAN.test(intent.term.replace(/^quan\s+/, ""));
-  const venueCoreMatcher = venueMatch && !isDistrictQuan ? createFuzzyMatcher(venueMatch[1].trim()) : null;
+  const venueCore = venueMatch && !isDistrictQuan ? venueMatch[1].trim() : "";
+  const venueCoreTokens = venueCore.split(/\s+/).filter(Boolean);
 
   return rows.filter((row) => {
     if (intent.foodType && classifyFoodType(row.category) !== intent.foodType) {
@@ -124,7 +127,11 @@ async function fuzzyIds(term) {
     const combined = `${row.name} ${row.category} ${row.district}`;
     if (matches(combined)) return true;
     if (districtCoreMatcher && row.district && districtCoreMatcher(row.district)) return true;
-    if (venueCoreMatcher && venueCoreMatcher(combined)) return true;
+    if (venueCoreTokens.length > 0) {
+      const normalizedCombined = normalizeSearch(combined);
+      const words = normalizedCombined.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+      if (venueCoreTokens.every((t) => words.includes(t))) return true;
+    }
     return false;
   }).map((row) => row._id);
 }
