@@ -74,7 +74,7 @@ export default function FeedPage() {
 
   return (
     <section className="flex items-start gap-8 max-w-6xl mx-auto px-8 py-10">
-      <div className="flex flex-2 flex-col gap-6">
+      <div className="flex flex-2 min-w-0 flex-col gap-6">
         <div className="my-2">
           <p className="mb-2 font-extrabold tracking-widest uppercase text-xs text-tomato">
             HCMC food community

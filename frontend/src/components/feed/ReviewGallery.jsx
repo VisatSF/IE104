@@ -66,14 +66,25 @@ export default function ReviewGallery({ images = [], placeName }) {
       {current + 1}/{photos.length}
     </span>
   </>
+  // Tải trước ảnh kế cận để chuyển ảnh nhanh không bị nháy hoặc giật khung.
+  useEffect(() => {
+    if (photos.length <= 1) return
+    ;[current - 1, current + 1].forEach((idx) => {
+      if (idx >= 0 && idx < photos.length) {
+        const img = new Image()
+        img.src = photos[idx]
+      }
+    })
+  }, [current, photos])
+
   // Dùng cùng ảnh cho khung thường và hộp thoại, chỉ thay đổi giới hạn kích thước.
   const photo = enlarged => (
     <img
-      key={photos[current]}
       src={photos[current]}
       alt={`Ảnh review ${current + 1}${placeName ? ` tại ${placeName}` : ""}`}
-      loading={enlarged ? "eager" : "lazy"}
-      className={enlarged ? "max-h-[82dvh] max-w-full object-contain" : "max-h-[520px] min-h-40 w-full object-contain"}
+      loading="eager"
+      decoding="async"
+      className={enlarged ? "max-h-[82dvh] max-w-full object-contain select-none" : "max-h-full max-w-full object-contain select-none"}
     />
   )
 
@@ -95,11 +106,11 @@ export default function ReviewGallery({ images = [], placeName }) {
   if (!photos.length) return null
 
   return <>
-    <div className="relative bg-beige/30" {...swipeProps}>
+    <div className="relative h-[340px] sm:h-[420px] w-full overflow-hidden bg-beige/30" {...swipeProps}>
       <button
         ref={trigger}
         type="button"
-        className="block w-full cursor-pointer"
+        className="flex size-full items-center justify-center cursor-pointer"
         aria-label={`Phóng to ảnh ${current + 1} trong ${photos.length} ảnh`}
         onClick={() => {
           if (!swiped.current) setOpen(true)

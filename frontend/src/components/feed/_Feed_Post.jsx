@@ -24,7 +24,7 @@ export default function _Feed_Post({ post, isSaved = false, onLike, onSave, onCo
 	}
 
 	return (
-		<article className="bg-white overflow-hidden rounded-3xl border border-regal-navy/10 shadow-lg shadow-regal-navy/5">
+		<article className="w-full min-w-0 bg-white overflow-hidden rounded-3xl border border-regal-navy/10 shadow-lg shadow-regal-navy/5">
 
 			{/* --------------------- USER LEFT + LINK RIGHT (HEADER) --------------------- */}
 
@@ -42,7 +42,7 @@ export default function _Feed_Post({ post, isSaved = false, onLike, onSave, onCo
                       {post.authorAvatar ? <img src={post.authorAvatar} alt="" className="size-full object-cover" /> : (post.author || "T").charAt(0).toUpperCase()}
                     </button>
                     <div className="min-w-0">
-                      <h2 className="text-sm leading-6 text-regal-navy">
+                      <h2 className="text-sm leading-6 text-regal-navy [overflow-wrap:anywhere]">
 												{post.authorId ? (
 													<Link
 														className="font-extrabold hover:underline"
@@ -153,7 +153,7 @@ export default function _Feed_Post({ post, isSaved = false, onLike, onSave, onCo
 					</button>
 				</div>
 
-				<p className="px-2 whitespace-pre-wrap leading-6 text-regal-navy/70">
+				<p className="px-2 whitespace-pre-wrap [overflow-wrap:anywhere] leading-6 text-regal-navy/70">
 					<span className="mr-4 font-extrabold text-regal-navy">
 						{post.author || "Thực khách"}
 					</span>
@@ -167,7 +167,7 @@ export default function _Feed_Post({ post, isSaved = false, onLike, onSave, onCo
 						{post.comments.map((comment, index) => (
 							<p 
 								key={comment.id || `${post.id}-comment-${index}`} 
-								className="leading-5 text-sm text-regal-navy/70">
+								className="leading-5 text-sm text-regal-navy/70 [overflow-wrap:anywhere]">
 								<span className="mr-2 font-bold text-regal-navy">
 									{comment.authorId ? <Link to={`/users/${comment.authorId}`} className="hover:underline">{comment.author || "Bạn"}</Link> : (comment.author || "Bạn")}
 								</span>
