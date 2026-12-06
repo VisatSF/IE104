@@ -152,6 +152,48 @@
   animation: xmas-sway 5.5s ease-in-out infinite;
 }
 
+.xmas-ornament-bulb {
+  cursor: pointer;
+  pointer-events: auto;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.28s ease, filter 0.3s ease;
+}
+
+.xmas-ornament-bulb:hover {
+  transform: scale(1.07);
+}
+
+.xmas-ornament-halo {
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.xmas-ornament-core {
+  opacity: 0.35;
+  transition: opacity 0.35s ease;
+}
+
+.xmas-ornament-bulb:hover .xmas-ornament-halo {
+  opacity: 1;
+}
+
+.xmas-ornament-bulb:hover .xmas-ornament-core {
+  opacity: 0.95;
+}
+
+.xmas-ornament-bulb[data-glow="red"]:hover {
+  filter: drop-shadow(0 0 10px rgba(249, 87, 56, 0.55));
+}
+
+.xmas-ornament-bulb[data-glow="gold"]:hover {
+  filter: drop-shadow(0 0 10px rgba(244, 211, 94, 0.65));
+}
+
+.xmas-ornament-bulb[data-glow="green"]:hover {
+  filter: drop-shadow(0 0 10px rgba(74, 222, 128, 0.55));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .xmas-snowflake,
   .xmas-ornament-sway {
