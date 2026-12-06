@@ -2,9 +2,11 @@ import ReviewGallery from "./ReviewGallery"
 import { useState, useRef } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { Bookmark, Heart, MapPin, MessageCircle, Send, Utensils } from "lucide-react"
+import { useAuth } from "@/context/AuthContext"
 
 
 export default function _Feed_Post({ post, isSaved = false, onLike, onSave, onComment }) {
+	const { user } = useAuth()
 	const navigate = useNavigate()
 	const commentInput = useRef(null)
 	const [commentText, setCommentText] = useState("")
@@ -190,11 +192,19 @@ export default function _Feed_Post({ post, isSaved = false, onLike, onSave, onCo
 					onSubmit={handleComment}
 					className="pt-4 mt-8 flex items-center gap-3 border-t border-regal-navy/20"
 				>
-					<span className="flex size-8 shrink-0 items-center justify-center font-extrabold 
-					text-xs text-regal-navy bg-royal-gold/60 rounded-full"
-					>
-						B
-					</span>
+					{user?.avatar ? (
+						<img
+							src={user.avatar}
+							alt=""
+							className="size-8 shrink-0 rounded-full object-cover"
+						/>
+					) : (
+						<span className="flex size-8 shrink-0 items-center justify-center font-extrabold 
+						text-xs text-regal-navy bg-royal-gold/60 rounded-full"
+						>
+							{(user?.fullName || user?.username || "B").charAt(0).toUpperCase()}
+						</span>
+					)}
 					<input
 						type="text"
 						ref={commentInput}
