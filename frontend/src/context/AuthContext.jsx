@@ -168,6 +168,7 @@ export const AuthProvider = ({ children }) => {
     }
 
     const targetId = String(postId);
+    const isImported = targetId.startsWith("imported:");
     const currentList = user.favoritePosts || [];
     const wasFavorited = currentList.some(
       (id) => String(typeof id === "object" ? id._id : id) === targetId
@@ -176,18 +177,24 @@ export const AuthProvider = ({ children }) => {
       ? currentList.filter((id) => String(typeof id === "object" ? id._id : id) !== targetId)
       : [...currentList, targetId];
 
-    // Optimistic UI update
-    updateUser({ ...user, favoritePosts: nextList });
+    // Optimistic UI update (only native posts live on user.favoritePosts)
+    if (!isImported) {
+      updateUser({ ...user, favoritePosts: nextList });
+    }
 
     try {
       const res = await userAPI.toggleFavoritePost(postId);
       if (res.data?.success) {
-        updateUser({ ...user, favoritePosts: res.data.favoritePosts || (res.data.isFavorited ? [...currentList.filter(id => String(id) !== targetId), targetId] : currentList.filter(id => String(id) !== targetId)) });
+        if (!isImported) {
+          updateUser({ ...user, favoritePosts: res.data.favoritePosts || nextList });
+        }
         return { success: true, isFavorited: res.data.isFavorited };
       }
     } catch (err) {
       console.error("Lỗi toggle favorite bài viết:", err);
-      updateUser(user); // revert on failure
+      if (!isImported) {
+        updateUser(user); // revert on failure
+      }
       return { success: false, error: err.message };
     }
   };

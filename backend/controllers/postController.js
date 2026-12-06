@@ -1,4 +1,5 @@
 import {importedAction} from "./reviewInteractionController.js";
+import { attachInteractions } from "./reviewInteractionController.js";
 import { importedReviewPost } from "../utils/reviewViews.js";
 import { invalidateRestaurantCache } from "./restaurantController.js";
 import Restaurant from "../models/Restaurant.js";
@@ -269,7 +270,8 @@ export const getRestaurantReviewFeed = async (req, res) => {
       {$skip:skip}, {$limit:21},
       {$project:{_id:1, name:"$restaurant.name", category:"$restaurant.category", district:"$restaurant.district", reviews:"$restaurant.reviews", reviewIndex:1}},
     ]);
-    res.json({success:true, page, hasMore:rows.length>20, posts:rows.slice(0,20).map(row => importedReviewPost(row,row.reviews,row.reviewIndex))});
+    const posts = await attachInteractions(rows.slice(0,20).map(row => importedReviewPost(row,row.reviews,row.reviewIndex)));
+    res.json({success:true, page, hasMore:rows.length>20, posts});
   } catch(error) {
     console.error("GetRestaurantReviewFeed error:", error.code, error.message);
     res.status(error.status || 500).json({message: error.status===400 ? error.message : "Không tải được review của thực khách"});

@@ -29,10 +29,12 @@ export default function FavouritePage() {
 	// Bỏ mục khỏi danh sách sau khi người dùng bỏ lưu quán hoặc bài viết.
 	const handleToggleFavorite = async (item) => {
 		if (item.kind === "restaurant") {
-			await toggleRestaurantFavorite(item.id)
+			const res = await toggleRestaurantFavorite(item.id)
+			if (!res?.success) return
 			setFavoriteRestaurants((prev) => prev.filter((r) => r.id !== item.id))
 		} else {
-			await togglePostFavorite(item.id)
+			const res = await togglePostFavorite(item.id)
+			if (!res?.success) return
 			setFavoritePosts((prev) => prev.filter((p) => p.id !== item.id))
 		}
 		setSelectedKey((currentKey) =>
@@ -40,15 +42,16 @@ export default function FavouritePage() {
 		)
 	}
 
-	// Tải danh sách yêu thích khi tài khoản đã đăng nhập hoặc danh sách trên hồ sơ thay đổi.
+	// Tải danh sách yêu thích khi đăng nhập hoặc chuyển về tab Quán đã lưu.
 	useEffect(() => {
-		if (!isAuthenticated) return
+		if (!isAuthenticated || !user?._id || activity !== "restaurants") return
 
+		let active = true
 		const fetchFavorites = async () => {
 			try {
 				setLoading(true)
 				const res = await userAPI.getFavorites()
-				if (res.data?.success) {
+				if (active && res.data?.success) {
 					// Chuẩn hóa quán ăn và lấy ảnh review làm ảnh dự phòng.
 					const formattedRestaurants = (res.data.restaurants || []).filter(Boolean).map((resItem) => {
 						const images = [
@@ -90,18 +93,23 @@ export default function FavouritePage() {
 						}
 					})
 
-					setFavoriteRestaurants(formattedRestaurants)
-					setFavoritePosts(formattedPosts)
+					if (active) {
+						setFavoriteRestaurants(formattedRestaurants)
+						setFavoritePosts(formattedPosts)
+					}
 				}
 			} catch (err) {
 				console.warn("Lỗi tải danh sách yêu thích:", err.message)
 			} finally {
-				setLoading(false)
+				if (active) setLoading(false)
 			}
 		}
 
 		fetchFavorites()
-	}, [isAuthenticated, user?.favoriteRestaurants?.length, user?.favoritePosts?.length])
+		return () => {
+			active = false
+		}
+	}, [isAuthenticated, user?._id, activity])
 
 	// Yêu cầu đăng nhập trước khi hiển thị trang yêu thích.
 	if (!isAuthenticated) {

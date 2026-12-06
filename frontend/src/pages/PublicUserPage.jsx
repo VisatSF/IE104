@@ -91,11 +91,11 @@ export default function PublicUserPage() {
                 {(user.fullName || user.username || "U")[0]}
               </div>
             )}
-            <h1 className="font-extrabold text-2xl text-regal-navy">
+            <h1 className="font-extrabold text-2xl text-regal-navy break-words [overflow-wrap:anywhere]">
               {user.fullName || user.username}
             </h1>
             <p className="mt-1 text-sm text-regal-navy/50">@{user.username}</p>
-            <p className="mt-6 leading-7 text-regal-navy/80 whitespace-pre-wrap break-words">
+            <p className="mt-6 leading-7 text-regal-navy/80 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
               {user.bio || "Người dùng chưa thêm giới thiệu."}
             </p>
             {user.createdAt && (

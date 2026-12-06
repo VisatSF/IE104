@@ -91,11 +91,19 @@ export default function MapFilter({
       >
         <div className="flex items-center justify-between gap-4">
           <h2 className="tracking-wider font-bold text-white/80">Phạm vi</h2>
-          <span className="flex items-center justify-center px-3 py-1
-          text-xs font-bold text-regal-navy bg-royal-gold rounded-full"
+          <button
+            type="button"
+            aria-pressed={Boolean(radiusEnabled)}
+            onClick={() => onRadiusEnabledChange?.(!radiusEnabled)}
+            className={`flex items-center justify-center px-3 py-1
+            text-xs font-bold rounded-full transition-colors cursor-pointer ${
+              radiusEnabled
+                ? "bg-royal-gold text-regal-navy"
+                : "border border-white/10 bg-white/20 text-white/80 hover:bg-white/30"
+            }`}
           >
             {radiusKm} km
-          </span>
+          </button>
         </div>
 
         <div className="mt-3">

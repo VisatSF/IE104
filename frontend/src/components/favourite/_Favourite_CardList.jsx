@@ -2,7 +2,6 @@ import { Bookmark, ChevronRight, MessageCircle, Utensils } from "lucide-react"
 import { Link } from "react-router-dom"
 import _Favourite_Card from "@/components/favourite/_Favourite_Card"
 
-const columnStyle = { gridAutoColumns: "calc((100% - 2.5rem) / 3)" }
 const filters = [
 	{ id: "restaurant", label: "Quán ăn", Icon: Utensils },
 	{ id: "post", label: "Bài viết", Icon: MessageCircle },
@@ -28,33 +27,16 @@ function renderEmptyRow(label) {
 	)
 }
 
-function renderCardGrid(items, selectedKey, onSelect, onToggleSave, twoRows = false) {
-	// Tạo tối đa hai hàng và đặt từng card đúng cột để cuộn ngang ổn định.
+function renderCardGrid(items, selectedKey, onSelect, onToggleSave) {
+	// Hiển thị dạng lưới cuộn dọc 3 cột (tự co theo màn hình nhỏ).
 	return (
-		<div
-			className={`grid grid-flow-col gap-x-5 gap-y-4 overflow-x-auto px-1 pb-4
-			${twoRows 
-				? "grid-rows-2" 
-				: "grid-rows-1"
-			}`}
-			style={columnStyle}
-		>
-			{items.map((item, index) => {
+		<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-4 max-h-[34rem] overflow-y-auto px-1 pb-4">
+			{items.map((item) => {
 				const key = `${item.kind}:${item.id}`
-				// Phân bổ vị trí theo từng cột khi bật chế độ hai hàng.
-				const gridPosition = twoRows
-					? index < 3
-						? { gridColumnStart: index + 1, gridRowStart: 1 }
-						: index < 6
-							? { gridColumnStart: index - 2, gridRowStart: 2 }
-							: { gridColumnStart: 4 + Math.floor((index - 6) / 2), gridRowStart: (index - 6) % 2 + 1 }
-					: { gridColumnStart: index + 1, gridRowStart: 1 }
-				
-					return (
-					<div 
-						key={key} 
-						className="min-w-0" 
-						style={gridPosition}
+				return (
+					<div
+						key={key}
+						className="min-w-0"
 					>
 						<_Favourite_Card
 							item={item}
@@ -109,7 +91,7 @@ export default function _Favourite_CardList({ filter, onFilterChange, counts, re
 
 				{isEmpty
 					? renderEmptyRow(filter === "restaurant" ? "quán ăn" : "bài viết")
-					: renderCardGrid(items, selectedKey, onSelect, onToggleSave, true)}
+					: renderCardGrid(items, selectedKey, onSelect, onToggleSave)}
 		
 		
 		</section>

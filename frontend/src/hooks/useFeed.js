@@ -4,7 +4,7 @@ import { postAPI, userAPI } from "@/services/api"
 import { useAuth } from "@/context/AuthContext"
 
 export const useFeed = (activity = null) => {
-	const { user, isAuthenticated, openLoginModal, togglePostFavorite } = useAuth()
+	const { user, isAuthenticated, openLoginModal, updateUser } = useAuth()
 	const userRef = useRef(user)
     userRef.current = user
     const pending = useRef(new Set())
@@ -121,14 +121,23 @@ export const useFeed = (activity = null) => {
                 : kind === "save" ? await userAPI.toggleFavoritePost(postId)
                 : await postAPI.addComment(postId, {content})
             const data = res.data
-            setPosts(previous => previous.map(post => post.id !== postId ? post : {
-                ...post,
-                ...(kind === "like" ? {liked:data.isLiked, likes:data.likesCount} : {}),
-                ...(kind === "save" ? {saved:data.isFavorited, saves:data.savesCount} : {}),
-                ...(kind === "comment" ? {comments:(data.comments || []).map(c => ({id:String(c._id),authorId:c.user?._id,author:c.user?.fullName || c.user?.username || "Người dùng",content:c.content,createdAt:c.createdAt}))} : {}),
-                [pendingField]: false,
-                interactionError:"",
-            }))
+            const shouldRemove =
+                (activity === "saved" && kind === "save" && !data.isFavorited) ||
+                (activity === "liked" && kind === "like" && !data.isLiked)
+            setPosts(previous => shouldRemove
+                ? previous.filter(post => post.id !== postId)
+                : previous.map(post => post.id !== postId ? post : {
+                    ...post,
+                    ...(kind === "like" ? {liked:data.isLiked, likes:data.likesCount} : {}),
+                    ...(kind === "save" ? {saved:data.isFavorited, saves:data.savesCount} : {}),
+                    ...(kind === "comment" ? {comments:(data.comments || []).map(c => ({id:String(c._id),authorId:c.user?._id,author:c.user?.fullName || c.user?.username || "Người dùng",content:c.content,createdAt:c.createdAt}))} : {}),
+                    [pendingField]: false,
+                    interactionError:"",
+                })
+            )
+            if (kind === "save" && user && Array.isArray(data.favoritePosts)) {
+                updateUser({ ...user, favoritePosts: data.favoritePosts })
+            }
             rememberRestaurant(posts.find(post => post.id === postId)?.place?.id)
             return true
         } catch (error) {

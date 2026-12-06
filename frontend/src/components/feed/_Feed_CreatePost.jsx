@@ -173,8 +173,8 @@ export default function CreatePost({ onCreate, fixedRestaurant = null, initially
         >
           <div className="mb-4 flex items-center gap-3">
             {avatar}
-            <div className="flex-1">
-              <p className="font-bold text-sm text-regal-navy">
+            <div className="min-w-0 flex-1">
+              <p className="font-bold text-sm text-regal-navy break-words [overflow-wrap:anywhere]">
                 {user?.fullName || user?.username || "Bạn"}
               </p>
               <p className="mt-0.5 text-xs text-regal-navy/45">

@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { userAPI } from "@/services/api";
 import { Camera, LogOut, Heart, Bookmark, Mail, User, Sparkles, Loader2, CheckCircle2, ShieldCheck } from "lucide-react";
@@ -15,6 +15,39 @@ export default function UserPage() {
   const [avatarLoading, setAvatarLoading] = useState(false);
   const [successMsg, setSuccessMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const [favoriteCounts, setFavoriteCounts] = useState(null);
+
+  // Đồng bộ số lượng quán yêu thích và bài viết đã lưu (gồm cả review imported) từ server.
+  useEffect(() => {
+    if (!isAuthenticated || !user?._id) return;
+
+    let active = true;
+    const fetchFavoriteCounts = async () => {
+      try {
+        const res = await userAPI.getFavorites();
+        if (active && res.data?.success) {
+          setFavoriteCounts({
+            restaurants: (res.data.restaurants || []).filter(Boolean).length,
+            posts: (res.data.posts || []).filter(Boolean).length,
+          });
+        }
+      } catch (err) {
+        console.warn("Lỗi tải số lượng yêu thích:", err.message);
+      }
+    };
+
+    fetchFavoriteCounts();
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, user?._id, user?.favoriteRestaurants?.length, user?.favoritePosts?.length]);
+
+  const favoriteRestaurantsCount = favoriteCounts
+    ? favoriteCounts.restaurants
+    : (user?.favoriteRestaurants?.length || 0);
+  const savedPostsCount = favoriteCounts
+    ? favoriteCounts.posts
+    : (user?.favoritePosts?.length || 0);
 
   // Kiểm tra ảnh đại diện trước khi gửi tệp cập nhật lên máy chủ.
   const handleAvatarChange = async (e) => {
@@ -165,7 +198,7 @@ export default function UserPage() {
           {/* Thông tin cơ bản của người dùng. */}
           <div className="mb-8">
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="font-extrabold tracking-tight text-3xl text-regal-navy">
+              <h1 className="min-w-0 max-w-full font-extrabold tracking-tight text-3xl text-regal-navy break-words [overflow-wrap:anywhere]">
                 {user.fullName || user.username}
               </h1>
               <span className="inline-flex items-center gap-1.5 px-3 py-1 font-bold text-xs text-regal-navy
@@ -190,7 +223,7 @@ export default function UserPage() {
 
             {user.bio ? (
               <p className="w-full mt-3 p-3 leading-relaxed text-sm text-regal-navy/80 bg-beige/30 border
-   border-regal-navy/10 rounded-xl">
+   border-regal-navy/10 rounded-xl break-words [overflow-wrap:anywhere]">
                 {user.bio}
               </p>
             ) : (
@@ -229,7 +262,7 @@ export default function UserPage() {
               <div>
                 <p className="font-bold uppercase tracking-wider text-xs text-regal-navy/60">Quán ăn yêu thích</p>
                 <p className="mt-0.5 font-extrabold text-2xl text-regal-navy">
-                  {user.favoriteRestaurants?.length || 0} <span className="font-bold text-sm text-regal-navy/60">quán</span>
+                  {favoriteRestaurantsCount} <span className="font-bold text-sm text-regal-navy/60">quán</span>
                 </p>
               </div>
             </Link>
@@ -246,7 +279,7 @@ export default function UserPage() {
               <div>
                 <p className="font-bold uppercase tracking-wider text-xs text-regal-navy/60">Bài viết đã lưu</p>
                 <p className="mt-0.5 font-extrabold text-2xl text-regal-navy">
-                  {user.favoritePosts?.length || 0} <span className="font-bold text-sm text-regal-navy/60">bài</span>
+                  {savedPostsCount} <span className="font-bold text-sm text-regal-navy/60">bài</span>
                 </p>
               </div>
             </Link>
