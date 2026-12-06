@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useState } from "react"
+import { MapPin, X } from "lucide-react"
 import { restaurantAPI } from "@/services/api"
 import { suggestTags, tagNameKey } from "@/utils/tagSuggestions"
 export default function RestaurantTagPicker({ value, onChange, disabled }) {
@@ -86,12 +87,15 @@ export default function RestaurantTagPicker({ value, onChange, disabled }) {
       onBlur={handleBlur}
     >
       {value ? (
-        <div className="flex min-h-12 items-center justify-between gap-2 px-3 text-sm text-tomato bg-beige/50 rounded-xl">
-          <span
-            className="truncate"
-            title={value.name}
-          >
-            @{value.name}
+        <div className="flex h-12 items-center justify-between gap-2 px-3.5 text-sm font-semibold text-regal-navy bg-beige/45 border border-regal-navy/10 rounded-xl">
+          <span className="flex min-w-0 items-center gap-2">
+            <MapPin className="size-4 shrink-0 text-tomato" aria-hidden="true" />
+            <span
+              className="truncate"
+              title={value.name}
+            >
+              {value.name}
+            </span>
           </span>
           <button
             type="button"
@@ -101,8 +105,9 @@ export default function RestaurantTagPicker({ value, onChange, disabled }) {
               onChange(null)
               setQuery("")
             }}
+            className="flex size-6 shrink-0 items-center justify-center rounded-full text-regal-navy/55 transition-colors cursor-pointer hover:bg-tomato/15 hover:text-tomato"
           >
-            ×
+            <X className="size-3.5" strokeWidth={2.5} />
           </button>
         </div>
       ) : (
@@ -115,7 +120,7 @@ export default function RestaurantTagPicker({ value, onChange, disabled }) {
           aria-label="Gắn nhà hàng theo tên"
           disabled={disabled}
           autoComplete="off"
-          className="min-h-12 w-full p-3 text-sm bg-beige/50 outline-none rounded-xl focus:ring-2 focus:ring-tomato/30"
+          className="h-12 w-full px-3.5 text-sm text-regal-navy bg-beige/45 border border-regal-navy/10 outline-none rounded-xl transition-colors placeholder:text-regal-navy/45 focus:border-tomato/50 focus:bg-beige/60"
           placeholder="@ Nhập tên quán…"
           value={query}
           onFocus={() => setOpen(true)}
