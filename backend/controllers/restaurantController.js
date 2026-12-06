@@ -99,20 +99,38 @@ async function fuzzyIds(term) {
   const intent = searchIntent(term);
   const normalizedRaw = normalizeSearch(term);
 
-  // Khi người dùng nhập tên loại hình (vd: "nhà hàng", "quán ăn", "đồ ăn nhanh", "ăn vặt"),
-  // ưu tiên khớp trực tiếp theo category trước khi suy luận foodType rộng.
+  // Nếu người dùng nhập đúng tên một loại hình (vd: "quán nhậu", "quán chay", "nhà hàng", "đồ ăn nhanh", "ăn vặt"),
+  // trả về đúng các quán thuộc loại hình đó (tương đương ?category=...) thay vì dính kết quả fuzzy sai lệch.
   if (normalizedRaw.length >= 3) {
-    const exactCategoryRows = rows.filter(
-      (row) => row.category && normalizeSearch(row.category).includes(normalizedRaw)
-    );
-    if (exactCategoryRows.length > 0 && intent.foodType) {
+    const exactCategoryRows = rows.filter((row) => {
+      if (!row.category) return false;
+      const cat = normalizeSearch(row.category);
+      return cat === normalizedRaw || cat.split("/").some((part) => part.trim() === normalizedRaw);
+    });
+    if (exactCategoryRows.length > 0) {
       return exactCategoryRows.map((row) => row._id);
     }
   }
 
-  const matches = createFuzzyMatcher(intent.term);
+  // Nếu người dùng nhập đúng tên một khu vực (vd: "quận 1", "gò vấp", "phường gò vấp", "thủ đức"),
+  // trả về đúng các quán thuộc khu vực đó (tương đương ?district=...).
   const districtMatch = intent.term.match(DISTRICT_PREFIX_RE);
   const districtCore = districtMatch ? districtMatch[1].trim() : "";
+  if (normalizedRaw.length >= 3) {
+    const exactDistrictRows = rows.filter((row) => {
+      if (!row.district) return false;
+      const dist = normalizeSearch(row.district);
+      return (
+        dist === normalizedRaw ||
+        (districtCore && (dist === districtCore || dist === `phuong ${districtCore}` || dist === `xa ${districtCore}`))
+      );
+    });
+    if (exactDistrictRows.length > 0) {
+      return exactDistrictRows.map((row) => row._id);
+    }
+  }
+
+  const matches = createFuzzyMatcher(intent.term);
   const districtCoreMatcher = districtCore ? createFuzzyMatcher(districtCore) : null;
 
   const venueMatch = intent.term.match(VENUE_PREFIX_RE);
