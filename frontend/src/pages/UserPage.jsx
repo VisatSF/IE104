@@ -66,7 +66,7 @@ export default function UserPage() {
       const res = await userAPI.updateProfile(formData);
       if (res.data?.success) {
         updateUser(res.data.user);
-        setSuccessMsg("Cập nhật ảnh đại diện lên Cloudinary thành công!");
+        setSuccessMsg("Cập nhật ảnh đại diện thành công!");
       }
     } catch (err) {
       setErrorMsg(err.response?.data?.message || "Lỗi tải ảnh đại diện lên Cloudinary. Vui lòng thử lại!");
