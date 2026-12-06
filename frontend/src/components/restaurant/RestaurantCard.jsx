@@ -8,7 +8,8 @@ import { restaurantAPI, postAPI } from "@/services/api"
 import { useAuth } from "@/context/AuthContext"
 
 const REVIEWS_PER_PAGE = 6
-const FALLBACK_FOOD_IMAGE = "/images/default-restaurant.png"
+const DEFAULT_RESTAURANT_IMAGE = "/images/default-restaurant.png"
+const FALLBACK_REVIEW_IMAGE = "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=1000&q=80"
 
 const RestaurantCard = () => {
     const { id } = useParams()
@@ -167,11 +168,11 @@ const RestaurantCard = () => {
             {/* ------- LEFT BLOCK (HÌNH ẢNH) ------- */}
                     <div className="relative aspect-[4/3] rounded-2xl shadow-lg overflow-hidden bg-beige">
                         <img
-                            src={restaurant.image_url || reviews.find((r) => r.images?.length)?.images[0] || FALLBACK_FOOD_IMAGE}
+                            src={restaurant.image_url || reviews.find((r) => r.images?.length)?.images[0] || DEFAULT_RESTAURANT_IMAGE}
                             alt={restaurant.name}
                             onError={(event) => {
                                 event.currentTarget.onerror = null
-                                event.currentTarget.src = FALLBACK_FOOD_IMAGE
+                                event.currentTarget.src = DEFAULT_RESTAURANT_IMAGE
                             }}
                             className="size-full object-cover"
                         />
@@ -344,7 +345,7 @@ const RestaurantCard = () => {
                                                         alt={`Ảnh review của ${reviewer}`}
                                                         onError={(e) => {
                                                             e.currentTarget.onerror = null
-                                                            e.currentTarget.src = FALLBACK_FOOD_IMAGE
+                                                            e.currentTarget.src = FALLBACK_REVIEW_IMAGE
                                                         }}
                                                         className="size-20 rounded-xl object-cover shadow-sm shrink-0"
                                                         loading="lazy"

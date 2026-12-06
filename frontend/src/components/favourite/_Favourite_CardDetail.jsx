@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react"
 import { Bookmark, ChevronLeft, ChevronRight, MapPinned, Star, X } from "lucide-react"
 import { Link } from "react-router-dom"
-import fallbackImage from "@/assets/images/NoImagePost.jpg"
+import noImagePost from "@/assets/images/NoImagePost.jpg"
+
+const DEFAULT_RESTAURANT_IMAGE = "/images/default-restaurant.png"
 
 export default function FavouriteCardDetail({ item, onToggleSave, onClose }) {
+	const fallbackImage = item.kind === "restaurant" ? DEFAULT_RESTAURANT_IMAGE : noImagePost
 	const [activeImage, setActiveImage] = useState(0)
 	// Giới hạn ảnh hiển thị và chuẩn hóa điểm đánh giá trong khoảng 0-5.
 	const images = (item.images?.length ? item.images : [fallbackImage]).slice(0, 4)

@@ -1,8 +1,10 @@
 import { Bookmark } from "lucide-react"
+import noImagePost from "@/assets/images/NoImagePost.jpg"
 
-const fallbackImage = "/images/default-restaurant.png"
+const DEFAULT_RESTAURANT_IMAGE = "/images/default-restaurant.png"
 
 export default function _Favourite_Card({ item, selected, onSelect, onToggleSave }) {
+	const fallbackImage = item.kind === "restaurant" ? DEFAULT_RESTAURANT_IMAGE : noImagePost
 	// Dùng ảnh dự phòng nếu URL của item không tải được.
 	return (
 		<article className={`relative min-w-0 rounded-2xl transition-all overflow-hidden
