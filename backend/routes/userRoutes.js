@@ -15,7 +15,14 @@ router.get("/public/:id", getPublicProfile);
 
 router.use(protect); // Private account routes require authentication
 
-router.put("/profile", uploadImages.single("avatar"), updateProfile);
+router.put(
+  "/profile",
+  uploadImages.fields([
+    { name: "avatar", maxCount: 1 },
+    { name: "coverImage", maxCount: 1 },
+  ]),
+  updateProfile
+);
 router.get("/favorites", getUserFavorites);
 router.post("/favorites/restaurant/:id", toggleFavoriteRestaurant);
 router.post("/favorites/post/:id", toggleFavoritePost);

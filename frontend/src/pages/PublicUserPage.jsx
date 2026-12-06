@@ -77,7 +77,15 @@ export default function PublicUserPage() {
         </div>
       ) : (
         <article className="bg-white border border-regal-navy/10 rounded-3xl shadow-sm overflow-hidden">
-          <div className="h-28 bg-gradient-to-r from-regal-navy via-regal-navy/90 to-tomato/80" />
+          <div className="relative h-28 sm:h-36 bg-gradient-to-r from-regal-navy via-regal-navy/90 to-tomato/80 overflow-hidden">
+            {user.coverImage && (
+              <img
+                src={user.coverImage}
+                alt={`Ảnh bìa ${user.fullName || "Thực khách YumPath"}`}
+                className="size-full object-cover"
+              />
+            )}
+          </div>
           <div className="px-8 pb-8">
             {user.avatar ? (
               <img

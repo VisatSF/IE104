@@ -6,7 +6,7 @@ import Restaurant from "../models/Restaurant.js";
 import Post from "../models/Post.js";
 import { uploadBufferToCloudinary } from "../config/cloudinary.js";
 
-// @desc    Update user profile (fullName, bio, avatar)
+// @desc    Update user profile (fullName, bio, avatar, coverImage)
 // @route   PUT /api/users/profile
 // @access  Private
 export const updateProfile = async (req, res) => {
@@ -16,14 +16,21 @@ export const updateProfile = async (req, res) => {
       return res.status(404).json({ message: "Không tìm thấy người dùng" });
     }
 
-    const { fullName, bio } = req.body;
+    const { fullName, bio, removeCoverImage } = req.body;
     if (fullName !== undefined) user.fullName = fullName.trim();
     if (bio !== undefined) user.bio = bio.trim();
+    if (removeCoverImage === "true") user.coverImage = "";
 
-    // If an avatar image was uploaded
-    if (req.file) {
-      const uploadResult = await uploadBufferToCloudinary(req.file.buffer, "yumpath/avatars");
+    const avatarFile = req.files?.avatar?.[0] || req.file;
+    if (avatarFile) {
+      const uploadResult = await uploadBufferToCloudinary(avatarFile.buffer, "yumpath/avatars");
       user.avatar = uploadResult.secure_url;
+    }
+
+    const coverFile = req.files?.coverImage?.[0];
+    if (coverFile) {
+      const uploadResult = await uploadBufferToCloudinary(coverFile.buffer, "yumpath/covers");
+      user.coverImage = uploadResult.secure_url;
     }
 
     await user.save();
@@ -39,6 +46,7 @@ export const updateProfile = async (req, res) => {
         email: user.email,
         fullName: user.fullName,
         avatar: user.avatar,
+        coverImage: user.coverImage,
         bio: user.bio,
         role: user.role,
         favoriteRestaurants: user.favoriteRestaurants,
@@ -215,20 +223,21 @@ export const toggleFavoritePost = async (req, res) => {
 export const getPublicProfile = async (req, res) => {
   if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(400).json({message: "ID người dùng không hợp lệ"});
   try {
-    const user = await User.findById(req.params.id).select("fullName avatar bio createdAt favoriteRestaurants favoritePosts").lean();
+    const user = await User.findById(req.params.id).select("fullName avatar coverImage bio createdAt favoriteRestaurants favoritePosts").lean();
     if (!user) return res.status(404).json({message: "Không tìm thấy người dùng"});
     const [favoriteRestaurantsCount, nativePostCount, importedPostCount] = await Promise.all([
       user.favoriteRestaurants?.length ? Restaurant.countDocuments({ _id: { $in: user.favoriteRestaurants } }) : 0,
       user.favoritePosts?.length ? Post.countDocuments({ _id: { $in: user.favoritePosts } }) : 0,
       ReviewInteraction.countDocuments({ saves: user._id }),
     ]);
-    const {_id, fullName, avatar, bio, createdAt} = user;
+    const {_id, fullName, avatar, coverImage, bio, createdAt} = user;
     res.json({
       success: true,
       user: {
         _id,
         fullName,
         avatar,
+        coverImage: coverImage || "",
         bio,
         createdAt,
         favoriteRestaurantsCount,

@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { userAPI } from "@/services/api";
-import { Camera, LogOut, Heart, Bookmark, Mail, User, Sparkles, Loader2, CheckCircle2, ShieldCheck } from "lucide-react";
+import { Camera, ImagePlus, Trash2, LogOut, Heart, Bookmark, Mail, User, Sparkles, Loader2, CheckCircle2, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
 
 export default function UserPage() {
@@ -9,10 +9,12 @@ export default function UserPage() {
 
   // Giữ nội dung đang chỉnh sửa và trạng thái phản hồi của biểu mẫu.
   const fileInputRef = useRef(null);
+  const coverInputRef = useRef(null);
   const [fullName, setFullName] = useState(user?.fullName || "");
   const [bio, setBio] = useState(user?.bio || "");
   const [loading, setLoading] = useState(false);
   const [avatarLoading, setAvatarLoading] = useState(false);
+  const [coverLoading, setCoverLoading] = useState(false);
   const [successMsg, setSuccessMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [favoriteCounts, setFavoriteCounts] = useState(null);
@@ -46,9 +48,10 @@ export default function UserPage() {
     ? favoriteCounts.posts
     : (user?.savedPostsCount ?? (user?.favoritePosts?.length || 0));
 
-  // Kiểm tra ảnh đại diện trước khi gửi tệp cập nhật lên máy chủ.
-  const handleAvatarChange = async (e) => {
+  // Kiểm tra ảnh đại diện hoặc ảnh bìa trước khi gửi tệp cập nhật lên máy chủ.
+  const handleImageUpload = async (e, { fieldName, setImageLoading, successText, errorText }) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
@@ -57,21 +60,57 @@ export default function UserPage() {
     }
 
     const formData = new FormData();
-    formData.append("avatar", file);
+    formData.append(fieldName, file);
 
     try {
-      setAvatarLoading(true);
+      setImageLoading(true);
       setErrorMsg("");
       setSuccessMsg("");
       const res = await userAPI.updateProfile(formData);
       if (res.data?.success) {
         updateUser(res.data.user);
-        setSuccessMsg("Cập nhật ảnh đại diện thành công!");
+        setSuccessMsg(successText);
       }
     } catch (err) {
-      setErrorMsg(err.response?.data?.message || "Lỗi tải ảnh đại diện lên Cloudinary. Vui lòng thử lại!");
+      setErrorMsg(err.response?.data?.message || errorText);
     } finally {
-      setAvatarLoading(false);
+      setImageLoading(false);
+    }
+  };
+
+  const handleAvatarChange = (e) =>
+    handleImageUpload(e, {
+      fieldName: "avatar",
+      setImageLoading: setAvatarLoading,
+      successText: "Cập nhật ảnh đại diện thành công!",
+      errorText: "Lỗi tải ảnh đại diện lên Cloudinary. Vui lòng thử lại!",
+    });
+
+  const handleCoverChange = (e) =>
+    handleImageUpload(e, {
+      fieldName: "coverImage",
+      setImageLoading: setCoverLoading,
+      successText: "Cập nhật ảnh bìa thành công!",
+      errorText: "Lỗi tải ảnh bìa lên Cloudinary. Vui lòng thử lại!",
+    });
+
+  const handleRemoveCover = async () => {
+    const formData = new FormData();
+    formData.append("removeCoverImage", "true");
+
+    try {
+      setCoverLoading(true);
+      setErrorMsg("");
+      setSuccessMsg("");
+      const res = await userAPI.updateProfile(formData);
+      if (res.data?.success) {
+        updateUser(res.data.user);
+        setSuccessMsg("Đã gỡ ảnh bìa hồ sơ!");
+      }
+    } catch (err) {
+      setErrorMsg(err.response?.data?.message || "Lỗi gỡ ảnh bìa. Vui lòng thử lại!");
+    } finally {
+      setCoverLoading(false);
     }
   };
 
@@ -132,11 +171,66 @@ export default function UserPage() {
         
         {/* Ảnh bìa hồ sơ. */}
         <div className="relative h-44 sm:h-52 bg-gradient-to-r from-regal-navy via-regal-navy/90 to-tomato/80
-   overflow-hidden">
-          {/* Các chi tiết trang trí trên ảnh bìa. */}
-          <div className="absolute -right-10 -bottom-10 size-48 bg-white/10 rounded-full pointer-events-none" />
-          <div className="absolute left-1/4 -top-12 size-36 bg-royal-gold/15 rounded-full pointer-events-none" />
-          <div className="absolute right-1/3 top-6 size-20 bg-white/5 rounded-full pointer-events-none" />
+   overflow-hidden group">
+          {user.coverImage ? (
+            <>
+              <img
+                src={user.coverImage}
+                alt={`Ảnh bìa của ${user.fullName || user.username}`}
+                className="size-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-black/10 pointer-events-none" />
+            </>
+          ) : (
+            <>
+              {/* Các chi tiết trang trí trên ảnh bìa mặc định. */}
+              <div className="absolute -right-10 -bottom-10 size-48 bg-white/10 rounded-full pointer-events-none" />
+              <div className="absolute left-1/4 -top-12 size-36 bg-royal-gold/15 rounded-full pointer-events-none" />
+              <div className="absolute right-1/3 top-6 size-20 bg-white/5 rounded-full pointer-events-none" />
+            </>
+          )}
+
+          {coverLoading && (
+            <div className="absolute inset-0 z-10 flex items-center justify-center gap-2 text-xs font-bold text-white bg-black/55">
+              <Loader2 className="size-5 animate-spin" />
+              <span>Đang cập nhật ảnh bìa...</span>
+            </div>
+          )}
+
+          {/* Nút thêm / đổi / xóa ảnh bìa. */}
+          <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
+            {user.coverImage && (
+              <button
+                type="button"
+                onClick={handleRemoveCover}
+                disabled={coverLoading}
+                title="Gỡ ảnh bìa"
+                className="p-2 text-white bg-black/45 hover:bg-tomato border border-white/25 rounded-full
+                  backdrop-blur-sm shadow-md transition-all cursor-pointer disabled:opacity-50"
+              >
+                <Trash2 className="size-4" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => coverInputRef.current?.click()}
+              disabled={coverLoading}
+              title="Thay đổi ảnh bìa (Lưu trên Cloudinary)"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 font-bold text-xs text-white bg-black/45
+                hover:bg-regal-navy border border-white/25 rounded-full backdrop-blur-sm shadow-md
+                transition-all cursor-pointer disabled:opacity-50"
+            >
+              <ImagePlus className="size-4" />
+              <span>{user.coverImage ? "Đổi ảnh bìa" : "Thêm ảnh bìa"}</span>
+            </button>
+            <input
+              ref={coverInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleCoverChange}
+              className="hidden"
+            />
+          </div>
         </div>
 
         <div className="px-6 sm:px-10 pb-10">
