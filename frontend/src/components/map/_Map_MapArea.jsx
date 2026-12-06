@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react"
 import { LocateFixed, Route } from "lucide-react"
 import _Map_Control from "@/components/map/_Map_Control"
 import _Map_VectorMap from "@/components/map/_Map_VectorMap"
@@ -24,12 +25,37 @@ export default function _Map_MapArea({
 	onStopDirections,
 	onRequestLocation,
 }) {
+	const containerRef = useRef(null)
+
 	// Tắt các lớp hover khi đang hiển thị tuyến đường.
 	const isRouting = Boolean(route)
 
+	// Đồng bộ kích thước canvas Mapbox khi panel bên trái co giãn (lọc / chỉ đường).
+	useEffect(() => {
+		const el = containerRef.current
+		if (!el || typeof ResizeObserver === "undefined") return
+
+		let frameId = 0
+		const observer = new ResizeObserver(() => {
+			cancelAnimationFrame(frameId)
+			frameId = requestAnimationFrame(() => {
+				mapRef.current?.resize()
+			})
+		})
+
+		observer.observe(el)
+		return () => {
+			cancelAnimationFrame(frameId)
+			observer.disconnect()
+		}
+	}, [mapRef])
+
 	return (
-		<section className="relative flex-3 min-w-0 h-[calc(100vh-200px)] min-h-112 max-h-192
-			bg-white border border-regal-navy/10 rounded-tr-xl rounded-br-xl shadow-xl overflow-hidden">
+		<section
+			ref={containerRef}
+			className="relative flex-3 min-w-0 h-[calc(100vh-200px)] min-h-112 max-h-192
+			bg-white border border-regal-navy/10 rounded-tr-xl rounded-br-xl shadow-xl overflow-hidden"
+		>
 			<_Map_VectorMap
                 showResults={hasApplied}
                 targetCoords={targetCoords}
