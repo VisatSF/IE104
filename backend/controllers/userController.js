@@ -28,6 +28,8 @@ export const updateProfile = async (req, res) => {
 
     await user.save();
 
+    const importedSavedCount = await ReviewInteraction.countDocuments({ saves: user._id });
+
     res.json({
       success: true,
       message: "Cập nhật hồ sơ thành công",
@@ -41,6 +43,7 @@ export const updateProfile = async (req, res) => {
         role: user.role,
         favoriteRestaurants: user.favoriteRestaurants,
         favoritePosts: user.favoritePosts,
+        savedPostsCount: (user.favoritePosts?.length || 0) + importedSavedCount,
       },
     });
   } catch (error) {

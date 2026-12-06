@@ -178,15 +178,31 @@ export const AuthProvider = ({ children }) => {
       : [...currentList, targetId];
 
     // Optimistic UI update (only native posts live on user.favoritePosts)
+    const currentSavedCount = user.savedPostsCount ?? currentList.length;
     if (!isImported) {
-      updateUser({ ...user, favoritePosts: nextList });
+      updateUser({
+        ...user,
+        favoritePosts: nextList,
+        savedPostsCount: Math.max(0, currentSavedCount + (wasFavorited ? -1 : 1)),
+      });
     }
 
     try {
       const res = await userAPI.toggleFavoritePost(postId);
       if (res.data?.success) {
         if (!isImported) {
-          updateUser({ ...user, favoritePosts: res.data.favoritePosts || nextList });
+          const nextFavoritePosts = res.data.favoritePosts || nextList;
+          const importedCount = Math.max(0, currentSavedCount - currentList.length);
+          updateUser({
+            ...user,
+            favoritePosts: nextFavoritePosts,
+            savedPostsCount: nextFavoritePosts.length + importedCount,
+          });
+        } else {
+          updateUser({
+            ...user,
+            savedPostsCount: Math.max(0, currentSavedCount + (res.data.isFavorited ? 1 : -1)),
+          });
         }
         return { success: true, isFavorited: res.data.isFavorited };
       }

@@ -135,8 +135,16 @@ export const useFeed = (activity = null) => {
                     interactionError:"",
                 })
             )
-            if (kind === "save" && user && Array.isArray(data.favoritePosts)) {
-                updateUser({ ...user, favoritePosts: data.favoritePosts })
+            if (kind === "save" && user) {
+                const currentCount = user.savedPostsCount ?? (user.favoritePosts?.length || 0)
+                const nextCount = typeof data.isFavorited === "boolean"
+                    ? Math.max(0, currentCount + (data.isFavorited ? 1 : -1))
+                    : currentCount
+                updateUser({
+                    ...user,
+                    ...(Array.isArray(data.favoritePosts) ? { favoritePosts: data.favoritePosts } : {}),
+                    savedPostsCount: nextCount,
+                })
             }
             rememberRestaurant(posts.find(post => post.id === postId)?.place?.id)
             return true

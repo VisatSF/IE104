@@ -44,7 +44,7 @@ export default function UserPage() {
     : (user?.favoriteRestaurants?.length || 0);
   const savedPostsCount = favoriteCounts
     ? favoriteCounts.posts
-    : (user?.favoritePosts?.length || 0);
+    : (user?.savedPostsCount ?? (user?.favoritePosts?.length || 0));
 
   // Kiểm tra ảnh đại diện trước khi gửi tệp cập nhật lên máy chủ.
   const handleAvatarChange = async (e) => {

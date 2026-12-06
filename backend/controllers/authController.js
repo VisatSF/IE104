@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import User from "../models/User.js";
+import ReviewInteraction from "../models/ReviewInteraction.js";
 
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET, {
@@ -70,6 +71,7 @@ export const register = async (req, res) => {
         role: user.role,
         favoriteRestaurants: user.favoriteRestaurants,
         favoritePosts: user.favoritePosts,
+        savedPostsCount: 0,
       },
       token,
     });
@@ -108,7 +110,10 @@ export const login = async (req, res) => {
       return res.status(401).json({ message: "Tài khoản hoặc mật khẩu không chính xác" });
     }
 
-    const token = generateToken(user._id);
+    const [token, importedSavedCount] = await Promise.all([
+      generateToken(user._id),
+      ReviewInteraction.countDocuments({ saves: user._id }),
+    ]);
 
     res.json({
       success: true,
@@ -122,6 +127,7 @@ export const login = async (req, res) => {
         role: user.role,
         favoriteRestaurants: user.favoriteRestaurants,
         favoritePosts: user.favoritePosts,
+        savedPostsCount: (user.favoritePosts?.length || 0) + importedSavedCount,
       },
       token,
     });
@@ -136,18 +142,24 @@ export const login = async (req, res) => {
 // @access  Private
 export const getMe = async (req, res) => {
   try {
-    const user = await req.user.populate([
-      { path: "favoriteRestaurants", select: "name location rating total_reviews image_url source_url district category" },
-      { path: "favoritePosts", select: "author content rating images restaurant createdAt" },
+    const [user, importedSavedCount] = await Promise.all([
+      req.user.populate([
+        { path: "favoriteRestaurants", select: "name location rating total_reviews image_url source_url district category" },
+        { path: "favoritePosts", select: "author content rating images restaurant createdAt" },
+      ]),
+      ReviewInteraction.countDocuments({ saves: req.user._id }),
     ]);
 
     if (!user) {
       return res.status(404).json({ message: "Không tìm thấy người dùng" });
     }
 
+    const userObj = user.toObject();
+    userObj.savedPostsCount = (userObj.favoritePosts?.filter(Boolean).length || 0) + importedSavedCount;
+
     res.json({
       success: true,
-      user,
+      user: userObj,
     });
   } catch (error) {
     console.error("GetMe error:", error);
