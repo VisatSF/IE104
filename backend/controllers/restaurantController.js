@@ -5,7 +5,7 @@ import { searchIntent, classifyFoodType } from "../utils/searchIntent.js";
 import Post from "../models/Post.js";
 import mongoose from "mongoose";
 import { postRestaurantReview } from "../utils/reviewViews.js";
-import { createFuzzyMatcher } from "../utils/fuzzySearch.js";
+import { createFuzzyMatcher, normalizeSearch } from "../utils/fuzzySearch.js";
 import { pagination, pageCount } from "../utils/pagination.js";
 import Restaurant from "../models/Restaurant.js";
 import { createAsyncCache } from "../utils/asyncCache.js";
@@ -74,6 +74,10 @@ export function warmupMapCache() {
   }
 }
 
+const DISTRICT_PREFIX_RE = /^(?:quan\s+(?!\d+\b)|phuong\s+(?!\d+\b)|xa\s+|thi tran\s+|khu vuc\s+)(.+)$/;
+const VENUE_PREFIX_RE = /^(?:quan|tiem|nha hang)\s+(.+)$/;
+const KNOWN_DISTRICT_AFTER_QUAN = /^(?:\d+|binh thanh|binh tan|go vap|phu nhuan|tan binh|tan phu|thu duc)\b/;
+
 async function fuzzyIds(term) {
   if (term.length > 200) return [];
   let rows;
@@ -93,8 +97,36 @@ async function fuzzyIds(term) {
     }
   }
   const intent = searchIntent(term);
+  const normalizedRaw = normalizeSearch(term);
+
+  // Khi người dùng nhập đúng tên loại hình (vd: "nhà hàng", "quán ăn"), ưu tiên khớp trực tiếp theo category.
+  if (intent.foodType && !intent.term && normalizedRaw) {
+    const exactCategoryRows = rows.filter(
+      (row) => row.category && normalizeSearch(row.category).includes(normalizedRaw)
+    );
+    if (exactCategoryRows.length > 0) {
+      return exactCategoryRows.map((row) => row._id);
+    }
+  }
+
   const matches = createFuzzyMatcher(intent.term);
-  return rows.filter(row => (!intent.foodType || classifyFoodType(row.category) === intent.foodType) && matches(`${row.name} ${row.category} ${row.district}`)).map(row => row._id);
+  const districtMatch = intent.term.match(DISTRICT_PREFIX_RE);
+  const districtCoreMatcher = districtMatch ? createFuzzyMatcher(districtMatch[1].trim()) : null;
+
+  const venueMatch = intent.term.match(VENUE_PREFIX_RE);
+  const isDistrictQuan = /^quan\s+/.test(intent.term) && KNOWN_DISTRICT_AFTER_QUAN.test(intent.term.replace(/^quan\s+/, ""));
+  const venueCoreMatcher = venueMatch && !isDistrictQuan ? createFuzzyMatcher(venueMatch[1].trim()) : null;
+
+  return rows.filter((row) => {
+    if (intent.foodType && classifyFoodType(row.category) !== intent.foodType) {
+      return false;
+    }
+    const combined = `${row.name} ${row.category} ${row.district}`;
+    if (matches(combined)) return true;
+    if (districtCoreMatcher && row.district && districtCoreMatcher(row.district)) return true;
+    if (venueCoreMatcher && venueCoreMatcher(combined)) return true;
+    return false;
+  }).map((row) => row._id);
 }
 
 // @desc    Get restaurants with search, filters, pagination and sorting

@@ -55,6 +55,7 @@ export default function _Feed_Post({ post, isSaved = false, onLike, onSave, onCo
 												)}
 												{place?.name && (
 													<>
+														{" "}
 														<span className="font-normal text-regal-navy/60">
 															đã bày tỏ cảm xúc về
 														</span>{" "}
@@ -110,7 +111,7 @@ export default function _Feed_Post({ post, isSaved = false, onLike, onSave, onCo
 					{post.content}
 				</p>
 
-				<div className="flex items-center gap-8 mb-6 pt-4 border-t border-regal-navy/10">
+				<div className="flex items-center gap-8 mb-6">
 					<button
 						type="button"
 						aria-label={post.liked ? "Bỏ tim" : "Thả tim"}
