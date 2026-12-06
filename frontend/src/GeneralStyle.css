@@ -119,3 +119,42 @@
 .mapboxgl-map .mapboxgl-ctrl:has(> .mapboxgl-ctrl-logo) {
   display: none !important;
 }
+
+/* Hiệu ứng nền Giáng sinh nhẹ nhàng */
+@keyframes xmas-snowfall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(var(--snow-sway, 18px), 50vh, 0) rotate(180deg);
+  }
+  100% {
+    transform: translate3d(calc(var(--snow-sway, 18px) * -0.4), 110vh, 0) rotate(360deg);
+  }
+}
+
+@keyframes xmas-sway {
+  0%, 100% {
+    transform: rotate(-2.5deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+
+.xmas-snowflake {
+  animation: xmas-snowfall var(--snow-duration, 14s) linear var(--snow-delay, 0s) infinite;
+  will-change: transform;
+}
+
+.xmas-ornament-sway {
+  transform-origin: top center;
+  animation: xmas-sway 5.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xmas-snowflake,
+  .xmas-ornament-sway {
+    animation: none !important;
+  }
+}
