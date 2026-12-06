@@ -1,7 +1,7 @@
 import { ArrowLeft, Car, Footprints, MapPin, ArrowUpRight, Star } from "lucide-react";
 import { Link } from "react-router-dom";
 
-const FALLBACK_FOOD_IMAGE = "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=1000&q=80";
+const FALLBACK_FOOD_IMAGE = "/images/default-restaurant.png";
 
 export default function _Map_RoutePanel({ route, onStopDirections }) {
   // Chuẩn hóa thời gian, khoảng cách và thông tin đích để hiển thị.

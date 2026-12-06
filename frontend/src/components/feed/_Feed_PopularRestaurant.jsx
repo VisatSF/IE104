@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom"
 import { ArrowUpRight, Star } from "lucide-react"
 
-const fallbackFoodImage = "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=240&q=80"
+const fallbackFoodImage = "/images/default-restaurant.png"
 
 export default function _Feed_PopularRestaurant({ restaurants }) {
 	// Ưu tiên quán có nhiều review; dùng điểm đánh giá để phân định khi bằng nhau.
@@ -40,7 +40,7 @@ export default function _Feed_PopularRestaurant({ restaurants }) {
 							<img
 								src={
 									restaurant.image_url || restaurant.reviews?.find((review) => 
-									review.images?.length)?.images[0]
+									review.images?.length)?.images[0] || fallbackFoodImage
 								}
 								alt={restaurant.name}
 								loading="lazy"

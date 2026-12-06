@@ -6,10 +6,20 @@ import { MAP_RADIUS_MAX_KM, MAP_RADIUS_MIN_KM } from "@/constants/mapOptions"
 const icons = {"Đồ ăn": Pizza, "Nước uống": GlassWater, "Đồ ngọt": IceCream}
 
 function PlaceImage({place}) {
+  const defaultImage = "/images/default-restaurant.png"
   return <div className="relative flex items-center justify-center h-24 w-24 shrink-0 text-regal-navy/30
     bg-beige rounded-xl overflow-hidden">
-    <Pizza className="absolute size-6" />
-    {place.image && <img key={place.image} src={place.image} alt="" loading="lazy" className="relative size-full object-cover" onError={event => {event.currentTarget.style.visibility = "hidden"}} />}
+    <img
+      key={place.image || defaultImage}
+      src={place.image || defaultImage}
+      alt=""
+      loading="lazy"
+      className="relative size-full object-cover"
+      onError={event => {
+        event.currentTarget.onerror = null
+        event.currentTarget.src = defaultImage
+      }}
+    />
   </div>
 }
 

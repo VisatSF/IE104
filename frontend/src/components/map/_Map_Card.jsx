@@ -1,6 +1,7 @@
 import { ArrowUpRight, MapPin, Navigation } from "lucide-react"
-import fallbackImage from "@/assets/images/NoImagePost.jpg"
 import { Link } from "react-router-dom"
+
+const fallbackImage = "/images/default-restaurant.png"
 
 export default function _Map_Card({ place, distanceKm, onDirections }) {
 	// Dùng ảnh mặc định nếu ảnh quán lỗi và chuyển đích đến cho thao tác chỉ đường.

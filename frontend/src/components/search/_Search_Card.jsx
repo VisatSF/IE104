@@ -2,7 +2,7 @@ import { ArrowUpRight, Bookmark, MapPin, Compass } from "lucide-react"
 import { Link } from "react-router-dom"
 import { useAuth } from "@/context/AuthContext"
 
-const FALLBACK_FOOD_IMAGE = "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=500&q=80"
+const FALLBACK_FOOD_IMAGE = "/images/default-restaurant.png"
 
 const SearchCard = ({ restaurant }) => {
     const { isRestaurantFavorited, toggleRestaurantFavorite } = useAuth()

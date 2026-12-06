@@ -7,6 +7,8 @@ const imageReplacements = new Map([
     "https://lh3.googleusercontent.com/grass-cs/AABkmLezAV9vBRavB8IFRozO271smt1d9rYAFqhsIL-i9DOC05p92LqAi0SM1yzrJvW8E4MFNAAj_f-qoDR1vBAoJapfPDlCIUlGvgpjthqJm0gnH1MMUXUisFEBy-ScutF-OONU21Je=w800-h600-k-no"],
 ])
 
+const DEFAULT_RESTAURANT_IMAGE = "/images/default-restaurant.png"
+
 // Tạo lại danh sách ứng viên khi card nhận nhà hàng hoặc ảnh khác.
 export default function RestaurantImage(props) {
   const src = imageReplacements.get(props.src) || props.src
@@ -50,15 +52,26 @@ function ImageCandidates({ restaurantId, src, alt, className }) {
     setIndex(candidates.length)
   }
 
-  if (loading || !candidates[index]) {
+  if (loading) {
     return (
       <div
         role="img"
-        aria-label={`Ảnh ${alt} chưa khả dụng`}
+        aria-label={`Đang tải ảnh ${alt}`}
         className={`${className} flex items-center justify-center bg-beige text-xs text-regal-navy/60`}
       >
-        {loading ? "Đang tải ảnh khác…" : "Chưa có ảnh khả dụng"}
+        Đang tải ảnh khác…
       </div>
+    )
+  }
+
+  if (!candidates[index]) {
+    return (
+      <img
+        src={DEFAULT_RESTAURANT_IMAGE}
+        alt={alt}
+        className={className}
+        loading="lazy"
+      />
     )
   }
 

@@ -8,7 +8,7 @@ import { restaurantAPI, postAPI } from "@/services/api"
 import { useAuth } from "@/context/AuthContext"
 
 const REVIEWS_PER_PAGE = 6
-const FALLBACK_FOOD_IMAGE = "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=1000&q=80"
+const FALLBACK_FOOD_IMAGE = "/images/default-restaurant.png"
 
 const RestaurantCard = () => {
     const { id } = useParams()

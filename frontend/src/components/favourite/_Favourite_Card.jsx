@@ -1,5 +1,6 @@
 import { Bookmark } from "lucide-react"
-import fallbackImage from "@/assets/images/NoImagePost.jpg"
+
+const fallbackImage = "/images/default-restaurant.png"
 
 export default function _Favourite_Card({ item, selected, onSelect, onToggleSave }) {
 	// Dùng ảnh dự phòng nếu URL của item không tải được.

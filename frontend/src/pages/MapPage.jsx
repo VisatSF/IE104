@@ -219,18 +219,16 @@ function MapPageContent({ initialQuery, targetCoords, targetPlaceId }) {
                             : "border-regal-navy/10 bg-beige/25 hover:border-royal-gold"}`}
                       >
                         <div className="shrink-0 self-stretch w-24 bg-beige rounded-md overflow-hidden">
-                          {place.image ? (
-                            <img
-                              src={place.image}
-                              alt=""
-                              loading="lazy"
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            <div className="flex items-center justify-center h-full w-full text-regal-navy/35">
-                              <MapPin className="size-5" />
-                            </div>
-                          )}
+                          <img
+                            src={place.image || "/images/default-restaurant.png"}
+                            alt=""
+                            loading="lazy"
+                            onError={(event) => {
+                              event.currentTarget.onerror = null
+                              event.currentTarget.src = "/images/default-restaurant.png"
+                            }}
+                            className="h-full w-full object-cover"
+                          />
                         </div>
                         <div className="flex-1 min-w-0">
                           <h3 className="font-bold leading-5 text-[14px] text-regal-navy wrap-break-word">{place.name}</h3>
