@@ -100,10 +100,17 @@ export default function _Feed_Post({ post, isSaved = false, onLike, onSave, onCo
 
             <ReviewGallery images={post.images?.length ? post.images : (post.image ? [post.image] : [])} placeName={place?.name} />
 
-			{/* ---------------------------------- TƯƠNG TÁC ----------------------------------- */}
+			{/* ---------------------------------- NỘI DUNG + TƯƠNG TÁC ----------------------------------- */}
 
 			<div className="px-8 py-6">
-				<div className="flex items-center gap-8 mb-8">
+				<p className="px-2 mb-6 whitespace-pre-wrap [overflow-wrap:anywhere] leading-6 text-regal-navy/70">
+					<span className="mr-4 font-extrabold text-regal-navy">
+						{post.author || "Thực khách"}
+					</span>
+					{post.content}
+				</p>
+
+				<div className="flex items-center gap-8 mb-6 pt-4 border-t border-regal-navy/10">
 					<button
 						type="button"
 						aria-label={post.liked ? "Bỏ tim" : "Thả tim"}
@@ -152,13 +159,6 @@ export default function _Feed_Post({ post, isSaved = false, onLike, onSave, onCo
 						{Math.max(isSaved ? 1 : 0, post.saves || 0)}
 					</button>
 				</div>
-
-				<p className="px-2 whitespace-pre-wrap [overflow-wrap:anywhere] leading-6 text-regal-navy/70">
-					<span className="mr-4 font-extrabold text-regal-navy">
-						{post.author || "Thực khách"}
-					</span>
-					{post.content}
-				</p>
 
 
 

@@ -307,16 +307,16 @@ const RestaurantCard = () => {
                                 return (
                                     <article
                                         key={`${reviewer}-${index}`}
-                                        className="flex flex-col px-8 py-6 rounded-2xl bg-white/75 shadow-sm border border-regal-navy/10"
+                                        className="flex min-w-0 flex-col overflow-hidden px-8 py-6 rounded-2xl bg-white/75 shadow-sm border border-regal-navy/10"
                                     >
-                                        <div className="flex flex-1 items-center justify-between gap-4 mb-3">
-                                            <div className="flex items-center gap-3">
-                                                <span className="flex size-10 items-center justify-center text-sm font-extrabold 
+                                        <div className="flex flex-1 min-w-0 items-center justify-between gap-4 mb-3">
+                                            <div className="flex min-w-0 items-center gap-3">
+                                                <span className="flex size-10 shrink-0 items-center justify-center text-sm font-extrabold 
                                                 text-regal-navy rounded-full bg-royal-gold/40 ">
                                                     {reviewer.charAt(0).toUpperCase()}
                                                 </span>
-                                                <div className="inline-flex items-center gap-3">
-                                                    <h3 className="font-bold text-regal-navy">
+                                                <div className="inline-flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
+                                                    <h3 className="font-bold text-regal-navy [overflow-wrap:anywhere]">
                                                         {reviewer}
                                                     </h3>
                                                     <p className="inline-flex items-center gap-2 text-xs text-regal-navy/50">
@@ -326,13 +326,13 @@ const RestaurantCard = () => {
                                                 </div>
                                             </div>
 
-                                            <span className="inline-flex items-center gap-2 font-bold text-regal-navy">
+                                            <span className="inline-flex shrink-0 items-center gap-2 font-bold text-regal-navy">
                                                 <Star className="size-5 fill-current text-royal-gold" />
                                                 {reviewRating}/5
                                             </span>
                                         </div>
 
-                                        <p className="flex-1 mb-6 text-sm font-medium text-regal-navy/65">
+                                        <p className="flex-1 mb-6 whitespace-pre-wrap [overflow-wrap:anywhere] text-sm font-medium text-regal-navy/65">
                                             {review.content || "Thực khách chưa để lại nội dung đánh giá."}
                                         </p>
 
