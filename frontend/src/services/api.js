@@ -117,4 +117,9 @@ export const postAPI = {
   deletePost: (id) => api.delete(`/posts/${id}`),
 };
 
+// AI Chatbot API
+export const chatAPI = {
+  sendMessage: (payload) => api.post("/chat", payload, { timeout: 45000 }),
+};
+
 export default api;

@@ -12,6 +12,7 @@ import authRoutes from "./routes/authRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import restaurantRoutes from "./routes/restaurantRoutes.js";
 import postRoutes from "./routes/postRoutes.js";
+import chatRoutes from "./routes/chatRoutes.js";
 
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
   throw new Error("JWT_SECRET phải có ít nhất 32 ký tự");
@@ -70,6 +71,7 @@ app.use("/api/auth", databaseReady, authRoutes);
 app.use("/api/users", databaseReady, userRoutes);
 app.use("/api/restaurants", (req, res, next) => hasFreshRestaurantResponse(req) ? next() : databaseReady(req, res, next), restaurantRoutes);
 app.use("/api/posts", databaseReady, postRoutes);
+app.use("/api/chat", databaseReady, chatRoutes);
 
 // 404 Handler
 app.use((req, res) => {
