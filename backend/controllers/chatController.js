@@ -1,6 +1,6 @@
 import Restaurant from "../models/Restaurant.js";
 
-const DEFAULT_GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const DEFAULT_GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
 
 const STOP_WORDS = new Set([
   "tôi", "mình", "bạn", "cho", "hỏi", "tìm", "kiếm", "quán", "ăn", "nhà", "hàng",
@@ -183,7 +183,7 @@ export const chatWithAI = async (req, res) => {
       },
     ];
 
-    const modelsToTry = [...new Set([DEFAULT_GEMINI_MODEL, "gemini-2.0-flash"])];
+    const modelsToTry = [...new Set([DEFAULT_GEMINI_MODEL, "gemini-3.8-flash", "gemini-2.5-flash"])];
     let geminiRes = null;
     let geminiData = null;
 
