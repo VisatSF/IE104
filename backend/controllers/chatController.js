@@ -1,6 +1,6 @@
 import Restaurant from "../models/Restaurant.js";
 
-const DEFAULT_GROQ_MODEL = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
+const DEFAULT_GROQ_MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
 
 const STOP_WORDS = new Set([
   "tôi", "mình", "bạn", "cho", "hỏi", "tìm", "kiếm", "quán", "ăn", "nhà", "hàng",
@@ -181,22 +181,34 @@ export const chatWithAI = async (req, res) => {
       { role: "user", content: rawMessage },
     ];
 
-    const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: DEFAULT_GROQ_MODEL,
-        messages,
-        temperature: 0.4,
-        max_tokens: 600,
-        response_format: { type: "json_object" },
-      }),
-    });
+    const modelsToTry = [
+      ...new Set([DEFAULT_GROQ_MODEL, "openai/gpt-oss-20b", "openai/gpt-oss-120b", "llama-3.1-8b-instant"]),
+    ];
+    let groqRes = null;
+    let groqData = null;
 
-    const groqData = await groqRes.json();
+    for (const modelName of modelsToTry) {
+      groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model: modelName,
+          messages,
+          temperature: 0.4,
+          max_tokens: 600,
+          response_format: { type: "json_object" },
+        }),
+      });
+
+      groqData = await groqRes.json();
+
+      if (groqRes.ok || groqRes.status !== 404) {
+        break;
+      }
+    }
 
     if (!groqRes.ok) {
       console.error("YumAI API Error:", groqRes.status, groqData);
@@ -214,7 +226,11 @@ export const chatWithAI = async (req, res) => {
     let replyText = "";
 
     try {
-      const parsed = JSON.parse(rawText);
+      const cleanedJson = rawText
+        .replace(/^```(?:json)?\s*/i, "")
+        .replace(/\s*```$/i, "")
+        .trim();
+      const parsed = JSON.parse(cleanedJson);
       if (typeof parsed?.inScope === "boolean") {
         inScope = parsed.inScope;
       }
