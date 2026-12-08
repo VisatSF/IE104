@@ -226,19 +226,24 @@ export default function ChristmasChatbot() {
     setIsLoading(true);
 
     try {
-      const needsLocation = /(gần đây|quanh đây|gần nhất|gần mình|gần tôi|xung quanh|nearby|near me)/i.test(text);
-      const userLocation = needsLocation ? await getOptionalLocation() : null;
-
       const history = nextMessages
         .filter((m) => m.id !== "welcome")
         .slice(-6)
         .map((m) => ({ role: m.role, text: m.text }));
 
-      const res = await chatAPI.sendMessage({
+      const payload = {
         message: text,
         history: history.slice(0, -1),
-        userLocation,
-      });
+      };
+      let res = await chatAPI.sendMessage(payload);
+      if (res.data?.needsLocation) {
+        const userLocation = await getOptionalLocation();
+        res = await chatAPI.sendMessage({
+          ...payload,
+          intent: res.data.intent,
+          userLocation,
+        });
+      }
 
       const botMsg = {
         id: `bot-${Date.now()}`,
@@ -250,6 +255,7 @@ export default function ChristmasChatbot() {
           ? res.data.restaurants
           : [],
         clarification: res.data?.clarification || null,
+        navigation: res.data?.navigation || null,
       };
 
       setMessages((prev) => [...prev, botMsg]);
@@ -414,6 +420,16 @@ export default function ChristmasChatbot() {
                   >
                     {msg.text}
                   </div>
+
+                  {!isUser && msg.navigation?.to && (
+                    <Link
+                      to={msg.navigation.to}
+                      onClick={() => setIsOpen(false)}
+                      className="mt-2 rounded-full bg-[#083D77] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0A4B91] transition-colors"
+                    >
+                      {msg.navigation.label || "Mở trang"}
+                    </Link>
+                  )}
 
                   {/* Restaurant Mini Cards */}
                   {!isUser && msg.restaurants && msg.restaurants.length > 0 && (

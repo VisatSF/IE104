@@ -2,6 +2,21 @@ import Restaurant from "../models/Restaurant.js";
 import { normalizeSearch, typoDistance } from "../utils/fuzzySearch.js";
 
 const DEFAULT_GROQ_MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
+const GROQ_MODELS = [...new Set([
+  DEFAULT_GROQ_MODEL,
+  "openai/gpt-oss-20b",
+  "openai/gpt-oss-120b",
+  "llama-3.1-8b-instant",
+])];
+const CHAT_INTENTS = new Set([
+  "nearby_search",
+  "nearby_page_help",
+  "restaurant_lookup",
+  "food_search",
+  "greeting",
+  "out_of_scope",
+  "unclear",
+]);
 const NAME_QUERY_FILLERS = new Set([
   "toi", "minh", "ban", "cho", "hoi", "tim", "kiem", "quan", "nha", "hang",
   "xem", "review", "danh", "gia", "thong", "tin", "ten", "nay", "no", "do",
@@ -13,6 +28,77 @@ const NAME_QUERY_FILLERS = new Set([
 ]);
 const NAME_LOOKUP_CUE = /\b(?:review|danh gia|thong tin|ten quan|xem|nha hang|quan nay)\b/i;
 const NAME_WORDS = (value) => normalizeSearch(value).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+async function requestGroq(apiKey, messages, { temperature = 0.1, maxTokens = 120 } = {}) {
+  let response = null;
+  let data = null;
+  try {
+    for (const modelName of GROQ_MODELS) {
+      response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model: modelName,
+          messages,
+          temperature,
+          max_tokens: maxTokens,
+          response_format: { type: "json_object" },
+        }),
+      });
+      data = await response.json().catch(() => ({}));
+      if (response.ok || response.status !== 404) break;
+    }
+    return { response, data };
+  } catch (error) {
+    return { response, data, error };
+  }
+}
+
+async function classifyQuestion(apiKey, message, history) {
+  const messages = [
+    {
+      role: "system",
+      content: [
+        "Đọc TOÀN BỘ câu hiện tại và ngữ cảnh hội thoại ngắn trước khi phân loại. Không quyết định chỉ vì thấy riêng một từ như 'gần đây'.",
+        "Phân loại vào đúng một intent:",
+        "- nearby_search: người dùng muốn tìm/gợi ý quán quanh vị trí hiện tại hoặc khu vực gần họ.",
+        "- nearby_page_help: người dùng hỏi cách mở/đi tới mục hoặc trang 'Gần đây' của ứng dụng.",
+        "- restaurant_lookup: hỏi thông tin/review về một quán cụ thể; nếu tên đã được nhắc ở lịch sử thì dùng tên đó.",
+        "- food_search: tìm quán, món, loại ẩm thực hoặc gợi ý ăn uống nói chung.",
+        "- greeting: chỉ chào hỏi xã giao.",
+        "- out_of_scope: nội dung không liên quan ẩm thực hoặc YumPath.",
+        "- unclear: chưa đủ thông tin để biết người dùng muốn gì.",
+        "Trả JSON hợp lệ duy nhất: {\"intent\":\"...\",\"restaurantQuery\":\"tên quán cần tra nếu có, nếu không để trống\"}.",
+        "Với câu hỏi chỉ đường vào mục Gần đây, chọn nearby_page_help, không chọn nearby_search.",
+      ].join("\n"),
+    },
+    ...history
+      .filter((item) => item && typeof item.text === "string" && item.text.trim())
+      .slice(-5)
+      .map((item) => ({
+        role: item.role === "model" ? "assistant" : "user",
+        content: item.text.trim().slice(0, 300),
+      })),
+    { role: "user", content: message },
+  ];
+
+  const result = await requestGroq(apiKey, messages, { temperature: 0, maxTokens: 100 });
+  if (result.error || !result.response?.ok) return { error: result.error, response: result.response, data: result.data };
+
+  try {
+    const parsed = JSON.parse(result.data?.choices?.[0]?.message?.content || "{}");
+    const intent = CHAT_INTENTS.has(parsed.intent) ? parsed.intent : "unclear";
+    return {
+      intent,
+      restaurantQuery: typeof parsed.restaurantQuery === "string" ? parsed.restaurantQuery.trim().slice(0, 160) : "",
+    };
+  } catch {
+    return { intent: "unclear", restaurantQuery: "" };
+  }
+}
 
 let restaurantNameRows = null;
 let restaurantNameRowsExpires = 0;
@@ -77,12 +163,14 @@ async function getRestaurantNameRows() {
   return restaurantNameRowsPromise;
 }
 
-async function findNameLookup(message) {
+async function findNameLookup(message, force = false) {
   const query = extractRestaurantNameQuery(message);
   const queryWords = NAME_WORDS(query);
   const hasUppercaseName = /\p{Lu}{2,}/u.test(message);
   const hasLookupCue = NAME_LOOKUP_CUE.test(normalizeSearch(message));
-  const looksLikeNameLookup =
+  const looksLikeNameLookup = force
+    ? queryWords.length > 0
+    :
     (queryWords.length >= 2 && (hasLookupCue || hasUppercaseName)) ||
     (queryWords.length === 1 && queryWords[0].length >= 4 && (hasLookupCue || hasUppercaseName));
 
@@ -143,7 +231,7 @@ function wantsNearby(text) {
   return /(gần đây|quanh đây|gần nhất|gần mình|gần tôi|nearby|near me|xung quanh)/i.test(text);
 }
 
-async function findRelevantRestaurants(message, userLocation) {
+async function findRelevantRestaurants(message, userLocation, forceNearby = false) {
   const keywords = extractKeywords(message);
   const projection = {
     name: 1,
@@ -163,7 +251,7 @@ async function findRelevantRestaurants(message, userLocation) {
 
   let restaurants = [];
 
-  if (wantsNearby(message) && hasValidCoords) {
+  if ((forceNearby || wantsNearby(message)) && hasValidCoords) {
     const lat = Number(userLocation.lat);
     const lng = Number(userLocation.lng);
 
@@ -295,14 +383,63 @@ export const chatWithAI = async (req, res) => {
     }
 
     const history = Array.isArray(req.body?.history) ? req.body.history.slice(-6) : [];
+    const providedNearbyIntent = req.body?.intent === "nearby_search";
+    const apiKey = process.env.GROQ_API_KEY?.trim();
+    if (!apiKey && !providedNearbyIntent) {
+      return res.status(503).json({ message: "YumAI chưa được cấu hình trên máy chủ." });
+    }
+
+    const classification = providedNearbyIntent
+      ? { intent: "nearby_search", restaurantQuery: "" }
+      : await classifyQuestion(apiKey, rawMessage, history);
+
+    if (classification.error || !classification.intent) {
+      const isQuota = classification.response?.status === 429;
+      return res.status(isQuota ? 429 : 502).json({
+        message: isQuota
+          ? "YumAI đang hơi quá tải lượt hỏi, bạn thử lại sau vài giây nhé!"
+          : "Không thể đọc câu hỏi lúc này, vui lòng thử lại sau.",
+      });
+    }
+
+    const { intent, restaurantQuery } = classification;
+    if (intent === "nearby_page_help") {
+      return res.json({
+        reply: "Bạn nhấn mục “Gần đây” trên thanh menu phía trên để mở bản đồ. Muốn xem quán quanh vị trí của mình, bật định vị và cho phép YumPath truy cập vị trí nhé.",
+        restaurants: [],
+        navigation: { to: "/nearby", label: "Mở mục Gần đây" },
+      });
+    }
+    if (intent === "greeting") {
+      return res.json({
+        reply: "Chào bạn! Mình có thể giúp tìm quán ăn, gợi ý món hoặc xem review trên YumPath nhé.",
+        restaurants: [],
+      });
+    }
+    if (intent === "out_of_scope") {
+      return res.json({
+        reply: "Cái này mình không giúp được rồi ❄️. Mình chỉ hỗ trợ tìm quán ăn, món ngon và xem review trên YumPath thôi nhé!",
+        restaurants: [],
+      });
+    }
+    if (intent === "unclear") {
+      return res.json({
+        reply: "Bạn muốn tìm quán gần mình, xem review một quán cụ thể, hay hỏi cách mở mục Gần đây?",
+        restaurants: [],
+      });
+    }
+
     const userLocation = req.body?.userLocation || null;
-    const isNearbyRequest = wantsNearby(rawMessage);
+    const isNearbyRequest = intent === "nearby_search";
     const hasValidLocation =
       userLocation &&
       Number.isFinite(Number(userLocation.lat)) &&
       Number.isFinite(Number(userLocation.lng));
 
     if (isNearbyRequest && !hasValidLocation) {
+      if (!providedNearbyIntent) {
+        return res.json({ needsLocation: true, intent: "nearby_search" });
+      }
       return res.json({
         reply: "Mình chưa lấy được vị trí của bạn. Bạn bật quyền vị trí hoặc nhập quận/phường để mình tìm quán gần đó nhé.",
         restaurants: [],
@@ -310,7 +447,7 @@ export const chatWithAI = async (req, res) => {
     }
 
     if (isNearbyRequest) {
-      const nearbyRestaurants = await findRelevantRestaurants(rawMessage, userLocation);
+      const nearbyRestaurants = await findRelevantRestaurants(rawMessage, userLocation, true);
       if (nearbyRestaurants.length === 0) {
         return res.json({
           reply: "Mình chưa tìm được quán phù hợp trong bán kính 8 km. Bạn thử đổi khu vực hoặc tìm theo tên quận nhé.",
@@ -324,7 +461,15 @@ export const chatWithAI = async (req, res) => {
       });
     }
 
-    const nameLookup = await findNameLookup(rawMessage);
+    const nameLookup = intent === "restaurant_lookup"
+      ? await findNameLookup(restaurantQuery || rawMessage, true)
+      : null;
+    if (intent === "restaurant_lookup" && !nameLookup) {
+      return res.json({
+        reply: "Bạn cho mình tên quán muốn xem review nhé, mình sẽ tìm trong dữ liệu YumPath.",
+        restaurants: [],
+      });
+    }
     if (nameLookup?.type === "not_found") {
       return res.json({
         reply: `Mình chưa tìm thấy quán “${nameLookup.query}” trong dữ liệu YumPath. Bạn kiểm tra lại tên hoặc gửi thêm khu vực/chi nhánh nhé.`,
@@ -373,13 +518,6 @@ export const chatWithAI = async (req, res) => {
         }).lean()
       : await findRelevantRestaurants(rawMessage, userLocation);
 
-    const apiKey = process.env.GROQ_API_KEY?.trim();
-    if (!apiKey) {
-      return res.status(503).json({
-        message: "YumAI chưa được cấu hình trên máy chủ.",
-      });
-    }
-
     const contextData = formatRestaurantsForPrompt(matchedRestaurants);
 
     const systemInstruction = [
@@ -412,38 +550,14 @@ export const chatWithAI = async (req, res) => {
       { role: "user", content: rawMessage },
     ];
 
-    const modelsToTry = [
-      ...new Set([DEFAULT_GROQ_MODEL, "openai/gpt-oss-20b", "openai/gpt-oss-120b", "llama-3.1-8b-instant"]),
-    ];
-    let groqRes = null;
-    let groqData = null;
+    const groqResult = await requestGroq(apiKey, messages, { temperature: 0.4, maxTokens: 600 });
+    const groqRes = groqResult.response;
+    const groqData = groqResult.data;
 
-    for (const modelName of modelsToTry) {
-      groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model: modelName,
-          messages,
-          temperature: 0.4,
-          max_tokens: 600,
-          response_format: { type: "json_object" },
-        }),
-      });
-
-      groqData = await groqRes.json();
-
-      if (groqRes.ok || groqRes.status !== 404) {
-        break;
-      }
-    }
-
-    if (!groqRes.ok) {
-      console.error("YumAI API Error:", groqRes.status, groqData);
-      const isQuota = groqRes.status === 429;
+    if (groqResult.error || !groqRes?.ok) {
+      const groqStatus = groqRes?.status;
+      console.error("YumAI API Error:", groqStatus, groqData, groqResult.error);
+      const isQuota = groqStatus === 429;
       return res.status(isQuota ? 429 : 502).json({
         message: isQuota
           ? "YumAI đang hơi quá tải lượt hỏi, bạn thử lại sau vài giây nhé!"
