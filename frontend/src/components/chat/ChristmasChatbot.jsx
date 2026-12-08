@@ -13,15 +13,16 @@ import { chatAPI } from "@/services/api";
 const INITIAL_BOT_MESSAGE = {
   id: "welcome",
   role: "model",
-  text: "Chào bạn! Mình là YumAI ⛄. Mùa Noel này bạn muốn tìm quán ăn ấm cúng, quán lẩu nướng tụ họp hay xem review quán ngon gần đây?",
+  text: "Chào bạn! Mình là YumAI ⛄. Mình có thể tìm quán, tra khu vực trong dữ liệu và chỉ bạn cách mở hoặc sử dụng các mục trên YumPath. Mình hướng dẫn để bạn tự thao tác nhé.",
   restaurants: [],
 };
 
 const QUICK_PROMPTS = [
-  "Quán ấm cúng đi chơi Noel?",
-  "Quán lẩu nướng cho nhóm bạn",
-  "Top quán đánh giá cao",
-  "Quán ăn ngon gần đây",
+  "Mở mục Khám phá",
+  "Có những phường nào trong này?",
+  "Quán ăn ngon gần đây?",
+  "Cách tìm quán và lọc khu vực?",
+  "Cách lưu quán yêu thích?",
 ];
 
 function OlafAvatar({ className = "w-9 h-9" }) {
@@ -369,7 +370,7 @@ export default function ChristmasChatbot() {
                   </span>
                 </div>
                 <p className="text-xs text-white/85 truncate mt-0.5">
-                  Gợi ý quán ngon &amp; review mùa Giáng Sinh
+                  Tìm quán &amp; hướng dẫn dùng YumPath
                 </p>
               </div>
             </div>
@@ -505,7 +506,7 @@ export default function ChristmasChatbot() {
               <div className="flex items-start">
                 <div className="bg-white text-[#083D77] border border-[#083D77]/10 rounded-2xl rounded-bl-sm px-3.5 py-2.5 text-xs shadow-xs flex items-center gap-2">
                   <Snowflake className="w-3.5 h-3.5 text-[#083D77] animate-spin" />
-                  <span>YumAI đang tìm quán ngon...</span>
+                  <span>YumAI đang đọc câu hỏi...</span>
                 </div>
               </div>
             )}
@@ -540,7 +541,7 @@ export default function ChristmasChatbot() {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Hỏi tìm quán lẩu, cafe Noel, review..."
+              placeholder="Hỏi về quán ăn hoặc cách dùng YumPath..."
               maxLength={500}
               disabled={isLoading}
               className="flex-1 px-3.5 py-2 text-sm rounded-xl bg-white text-[#083D77] placeholder:text-[#083D77]/45 border border-[#083D77]/20 focus:outline-none focus:border-[#F95738] focus:ring-2 focus:ring-[#F95738]/20"

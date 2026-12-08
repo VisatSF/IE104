@@ -71,7 +71,9 @@ app.use("/api/auth", databaseReady, authRoutes);
 app.use("/api/users", databaseReady, userRoutes);
 app.use("/api/restaurants", (req, res, next) => hasFreshRestaurantResponse(req) ? next() : databaseReady(req, res, next), restaurantRoutes);
 app.use("/api/posts", databaseReady, postRoutes);
-app.use("/api/chat", databaseReady, chatRoutes);
+// Navigation and feature guidance do not need MongoDB; data and restaurant queries
+// report their own unavailable state from the chat controller when the DB is down.
+app.use("/api/chat", chatRoutes);
 
 // 404 Handler
 app.use((req, res) => {
