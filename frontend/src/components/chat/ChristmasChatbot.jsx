@@ -539,7 +539,7 @@ export default function ChristmasChatbot() {
               <div
                 ref={quickPromptsRef}
                 aria-label="Câu hỏi gợi ý"
-                className="quick-prompts-scrollbar flex min-w-0 flex-1 cursor-grab items-center gap-1.5 overflow-x-auto overscroll-x-contain scroll-smooth snap-x snap-mandatory touch-pan-x pb-2 active:cursor-grabbing"
+                className="quick-prompts-scrollbar flex min-w-0 flex-1 cursor-grab items-center gap-1.5 overflow-x-auto overscroll-x-contain scroll-smooth snap-x snap-mandatory touch-pan-x active:cursor-grabbing"
               >
                 {QUICK_PROMPTS.map((prompt) => (
                   <button
