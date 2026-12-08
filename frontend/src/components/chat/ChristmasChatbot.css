@@ -1,0 +1,23 @@
+.quick-prompts-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(8, 61, 119, 0.22) rgba(8, 61, 119, 0.06);
+  -webkit-overflow-scrolling: touch;
+}
+
+.quick-prompts-scrollbar::-webkit-scrollbar {
+  height: 6px;
+}
+
+.quick-prompts-scrollbar::-webkit-scrollbar-track {
+  background: rgba(8, 61, 119, 0.06);
+  border-radius: 9999px;
+}
+
+.quick-prompts-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(8, 61, 119, 0.22);
+  border-radius: 9999px;
+}
+
+.quick-prompts-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(8, 61, 119, 0.38);
+}

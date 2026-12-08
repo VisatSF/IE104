@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import "./ChristmasChatbot.css";
 import {
   ChevronLeft,
   ChevronRight,
@@ -538,7 +539,7 @@ export default function ChristmasChatbot() {
               <div
                 ref={quickPromptsRef}
                 aria-label="Câu hỏi gợi ý"
-                className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto overscroll-x-contain scroll-smooth snap-x snap-mandatory touch-pan-x pb-2 [scrollbar-width:thin] [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-regal-navy/30 [&::-webkit-scrollbar-track]:bg-transparent"
+                className="quick-prompts-scrollbar flex min-w-0 flex-1 cursor-grab items-center gap-1.5 overflow-x-auto overscroll-x-contain scroll-smooth snap-x snap-mandatory touch-pan-x pb-2 active:cursor-grabbing"
               >
                 {QUICK_PROMPTS.map((prompt) => (
                   <button

@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { restaurantAPI } from "@/services/api"
 
 // Thay URL ảnh đã hết hạn bằng ảnh mới đã được xác minh.
@@ -11,7 +11,8 @@ const DEFAULT_RESTAURANT_IMAGE = "/images/default-restaurant.png"
 
 // Tạo lại danh sách ứng viên khi card nhận nhà hàng hoặc ảnh khác.
 export default function RestaurantImage(props) {
-  const src = imageReplacements.get(props.src) || props.src
+  const rawSrc = typeof props.src === "string" ? props.src.trim() : ""
+  const src = imageReplacements.get(rawSrc) || rawSrc
   return <ImageCandidates key={`${props.restaurantId}:${src}`} {...props} src={src} />
 }
 
@@ -21,35 +22,48 @@ function ImageCandidates({ restaurantId, src, alt, className }) {
   const [requested, setRequested] = useState(false)
   const [loading, setLoading] = useState(false)
 
-  // Thử lần lượt URL ảnh dự phòng, chỉ gọi API một lần cho mỗi ảnh chính.
+  // Load alternatives when the primary image is missing or fails to load.
+  const loadAlternatives = useCallback(async () => {
+    if (requested || !restaurantId) {
+      setIndex(candidates.length)
+      return
+    }
+
+    setRequested(true)
+    setLoading(true)
+    try {
+      const response = await restaurantAPI.getById(restaurantId)
+      const restaurant = response.data?.restaurant
+      // Remove empty, duplicate, and already-tried URLs before trying up to five more.
+      const alternatives = [...new Set([
+        restaurant?.image_url,
+        ...(restaurant?.reviews || []).flatMap(review => review.images || []),
+      ])].filter(url => typeof url === "string" && url.trim() && !candidates.includes(url.trim())).slice(0, 5)
+      if (alternatives.length) {
+        setCandidates(alternatives.map(url => url.trim()))
+        setIndex(0)
+        return
+      }
+    } catch {
+      // Keep the default image available if the detail request also fails.
+    } finally {
+      setLoading(false)
+    }
+    setIndex(candidates.length)
+  }, [candidates, requested, restaurantId])
+
+  // Map payloads omit review photos; fetch details once if no primary image URL exists.
+  useEffect(() => {
+    if (!src && candidates.length === 0 && !requested) void loadAlternatives()
+  }, [candidates.length, loadAlternatives, requested, src])
+
+  // Try remaining review photos after the current image URL fails.
   const handleError = async () => {
     if (index + 1 < candidates.length) {
       setIndex(index + 1)
       return
     }
-    if (!requested && restaurantId) {
-      setRequested(true)
-      setLoading(true)
-      try {
-        const response = await restaurantAPI.getById(restaurantId)
-        const restaurant = response.data?.restaurant
-        // Loại URL trùng, rỗng và đã thử trước khi thêm ứng viên mới.
-        const alternatives = [...new Set([
-          restaurant?.image_url,
-          ...(restaurant?.reviews || []).flatMap(review => review.images || []),
-        ])].filter(url => typeof url === "string" && url.trim() && !candidates.includes(url)).slice(0, 5)
-        if (alternatives.length) {
-          setCandidates(alternatives)
-          setIndex(0)
-          return
-        }
-      } catch {
-        // The card remains usable even if both the image and detail request fail.
-      } finally {
-        setLoading(false)
-      }
-    }
-    setIndex(candidates.length)
+    await loadAlternatives()
   }
 
   if (loading) {
