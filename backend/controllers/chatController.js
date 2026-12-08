@@ -1,6 +1,6 @@
 import Restaurant from "../models/Restaurant.js";
 
-const DEFAULT_GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+const DEFAULT_GROQ_MODEL = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
 
 const STOP_WORDS = new Set([
   "tôi", "mình", "bạn", "cho", "hỏi", "tìm", "kiếm", "quán", "ăn", "nhà", "hàng",
@@ -130,7 +130,7 @@ function formatRestaurantsForClient(restaurants) {
 
 export const chatWithAI = async (req, res) => {
   try {
-    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    const apiKey = process.env.GROQ_API_KEY?.trim();
     if (!apiKey) {
       return res.status(503).json({
         message: "YumAI chưa được cấu hình trên máy chủ.",
@@ -170,54 +170,37 @@ export const chatWithAI = async (req, res) => {
       `DỮ LIỆU QUÁN ĂN TỪ MONGODB:\n${JSON.stringify(contextData, null, 2)}`,
     ].join("\n");
 
-    const contents = [
+    const messages = [
+      { role: "system", content: systemInstruction },
       ...history
         .filter((item) => item && typeof item.text === "string" && item.text.trim())
         .map((item) => ({
-          role: item.role === "model" ? "model" : "user",
-          parts: [{ text: item.text.trim().slice(0, 500) }],
+          role: item.role === "model" ? "assistant" : "user",
+          content: item.text.trim().slice(0, 500),
         })),
-      {
-        role: "user",
-        parts: [{ text: rawMessage }],
-      },
+      { role: "user", content: rawMessage },
     ];
 
-    const modelsToTry = [...new Set([DEFAULT_GEMINI_MODEL, "gemini-3.8-flash", "gemini-2.5-flash"])];
-    let geminiRes = null;
-    let geminiData = null;
+    const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: DEFAULT_GROQ_MODEL,
+        messages,
+        temperature: 0.4,
+        max_tokens: 600,
+        response_format: { type: "json_object" },
+      }),
+    });
 
-    for (const modelName of modelsToTry) {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-        modelName
-      )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const groqData = await groqRes.json();
 
-      geminiRes = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{ text: systemInstruction }],
-          },
-          contents,
-          generationConfig: {
-            temperature: 0.4,
-            maxOutputTokens: 600,
-            responseMimeType: "application/json",
-          },
-        }),
-      });
-
-      geminiData = await geminiRes.json();
-
-      if (geminiRes.ok || geminiRes.status !== 404) {
-        break;
-      }
-    }
-
-    if (!geminiRes.ok) {
-      console.error("YumAI API Error:", geminiRes.status, geminiData);
-      const isQuota = geminiRes.status === 429;
+    if (!groqRes.ok) {
+      console.error("YumAI API Error:", groqRes.status, groqData);
+      const isQuota = groqRes.status === 429;
       return res.status(isQuota ? 429 : 502).json({
         message: isQuota
           ? "YumAI đang hơi quá tải lượt hỏi, bạn thử lại sau vài giây nhé!"
@@ -225,12 +208,7 @@ export const chatWithAI = async (req, res) => {
       });
     }
 
-    const rawText =
-      geminiData?.candidates?.[0]?.content?.parts
-        ?.map((p) => p.text)
-        .filter(Boolean)
-        .join("\n")
-        .trim() || "";
+    const rawText = groqData?.choices?.[0]?.message?.content?.trim() || "";
 
     let inScope = true;
     let replyText = "";
