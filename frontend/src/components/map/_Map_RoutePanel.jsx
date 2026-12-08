@@ -11,7 +11,6 @@ export default function _Map_RoutePanel({ route, onStopDirections }) {
   const rating = Number(place.rating || 0).toFixed(1);
   const reviewCount = Number(place.reviewCount || place.total_reviews || 0);
   const category = place.category || place.foodType || "Quán ăn";
-  const imageUrl = place.image || place.image_url || "";
   const drivingMinutes = Math.max(1, Math.round((route?.durationSeconds || 0) / 60));
   const walkingMinutes = Math.max(1, Math.round((route?.distanceMeters || 0) / 80));
   const distanceKm = ((route?.distanceMeters || 0) / 1000).toFixed(1);
@@ -119,7 +118,6 @@ export default function _Map_RoutePanel({ route, onStopDirections }) {
           <div className="relative h-24 mb-2.5 bg-gray-100 rounded-lg overflow-hidden">
             <NearbyRestaurantImage
               restaurantId={destinationId}
-              src={imageUrl}
               alt={destinationName}
               className="size-full object-cover"
             />

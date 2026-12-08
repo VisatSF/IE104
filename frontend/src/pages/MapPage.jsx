@@ -222,7 +222,6 @@ function MapPageContent({ initialQuery, targetCoords, targetPlaceId }) {
                         <div className="shrink-0 self-stretch w-24 bg-beige rounded-md overflow-hidden">
                           <NearbyRestaurantImage
                             restaurantId={place.id}
-                            src={place.image}
                             alt=""
                             className="h-full w-full object-cover"
                           />

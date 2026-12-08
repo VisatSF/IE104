@@ -2,37 +2,50 @@ import { useEffect, useRef, useState } from "react"
 import { restaurantAPI } from "@/services/api"
 
 const DEFAULT_RESTAURANT_IMAGE = "/images/default-restaurant.png"
+const restaurantImageRequests = new Map()
 
-export default function NearbyRestaurantImage({ restaurantId, src, alt, className }) {
-  const primarySrc = typeof src === "string" ? src.trim() : ""
+function getPreferredRestaurantImage(restaurantId) {
+  const id = String(restaurantId)
+  if (restaurantImageRequests.has(id)) return restaurantImageRequests.get(id)
+
+  const request = restaurantAPI.getById(id).then((response) => {
+    const restaurant = response.data?.restaurant
+    const firstReviewImage = restaurant?.reviews?.find((review) => review.images?.length)?.images[0]
+    return restaurant?.image_url || firstReviewImage || ""
+  }).catch((error) => {
+    restaurantImageRequests.delete(id)
+    throw error
+  })
+
+  restaurantImageRequests.set(id, request)
+  return request
+}
+
+export default function NearbyRestaurantImage({ restaurantId, alt, className }) {
   return (
     <ImageForRestaurant
-      key={`${restaurantId || ""}:${primarySrc}`}
+      key={restaurantId || ""}
       restaurantId={restaurantId}
-      primarySrc={primarySrc}
       alt={alt}
       className={className}
     />
   )
 }
 
-function ImageForRestaurant({ restaurantId, primarySrc, alt, className }) {
+function ImageForRestaurant({ restaurantId, alt, className }) {
   const imageRef = useRef(null)
-  const [imageSrc, setImageSrc] = useState(primarySrc)
+  const [imageSrc, setImageSrc] = useState("")
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     let active = true
-    setImageSrc(primarySrc)
+    setImageSrc("")
     setFailed(false)
 
-    if (primarySrc || !restaurantId) return () => { active = false }
+    if (!restaurantId) return () => { active = false }
 
     const loadRestaurantImage = () => {
-      restaurantAPI.getById(restaurantId).then((response) => {
-        const restaurant = response.data?.restaurant
-        const firstReviewImage = restaurant?.reviews?.find((review) => review.images?.length)?.images[0]
-        const preferredImage = restaurant?.image_url || firstReviewImage || ""
+      getPreferredRestaurantImage(restaurantId).then((preferredImage) => {
         if (active) setImageSrc(preferredImage)
       }).catch(() => {
         if (active) setImageSrc("")
@@ -57,7 +70,7 @@ function ImageForRestaurant({ restaurantId, primarySrc, alt, className }) {
     loadRestaurantImage()
 
     return () => { active = false }
-  }, [primarySrc, restaurantId])
+  }, [restaurantId])
 
   return (
     <img

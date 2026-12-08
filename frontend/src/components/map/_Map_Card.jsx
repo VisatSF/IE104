@@ -9,7 +9,6 @@ export default function _Map_Card({ place, distanceKm, onDirections }) {
 			<div className="relative h-28 bg-background overflow-hidden">
 				<NearbyRestaurantImage
 					restaurantId={place.id}
-					src={place.image}
 					alt={place.name}
 					className="size-full object-cover"
 				/>
