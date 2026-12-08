@@ -1,6 +1,121 @@
 import Restaurant from "../models/Restaurant.js";
+import { normalizeSearch, typoDistance } from "../utils/fuzzySearch.js";
 
 const DEFAULT_GROQ_MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
+const NAME_QUERY_FILLERS = new Set([
+  "toi", "minh", "ban", "cho", "hoi", "tim", "kiem", "quan", "nha", "hang",
+  "xem", "review", "danh", "gia", "thong", "tin", "ten", "nay", "no", "do",
+  "ve", "nao", "giup", "nhe", "nha", "la", "co", "khong", "muon", "biet",
+  "restaurant", "the", "nao", "gi",
+  "gan", "day", "nhat", "xung", "quanh", "nearby", "near", "me", "vi", "tri", "nguoi",
+  // Common branch labels that users often include in parentheses.
+  "본점",
+]);
+const NAME_LOOKUP_CUE = /\b(?:review|danh gia|thong tin|ten quan|xem|nha hang|quan nay)\b/i;
+const NAME_WORDS = (value) => normalizeSearch(value).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+let restaurantNameRows = null;
+let restaurantNameRowsExpires = 0;
+let restaurantNameRowsPromise = null;
+
+function extractRestaurantNameQuery(message) {
+  const withoutParenthetical = String(message).replace(/\([^)]*\)/g, " ");
+  const tokens = NAME_WORDS(withoutParenthetical).filter(
+    (token) => token.length > 1 && !NAME_QUERY_FILLERS.has(token)
+  );
+  return tokens.join(" ");
+}
+
+function scoreRestaurantName(query, name) {
+  const queryWords = NAME_WORDS(query);
+  const nameWords = NAME_WORDS(name);
+  if (!queryWords.length || !nameWords.length) return null;
+
+  let exactWords = 0;
+  let matchedWords = 0;
+  let totalSimilarity = 0;
+
+  for (const queryWord of queryWords) {
+    const maxDistance = queryWord.length < 4 ? 0 : queryWord.length < 8 ? 1 : 2;
+    let bestDistance = maxDistance + 1;
+    for (const nameWord of nameWords) {
+      const distance = typoDistance(nameWord, queryWord, maxDistance);
+      if (distance < bestDistance) bestDistance = distance;
+      if (bestDistance === 0) break;
+    }
+    if (bestDistance <= maxDistance) {
+      matchedWords += 1;
+      totalSimilarity += 1 - bestDistance / queryWord.length;
+      if (bestDistance === 0) exactWords += 1;
+    }
+  }
+
+  if (matchedWords === 0) return null;
+  return {
+    exactWords,
+    coverage: matchedWords / queryWords.length,
+    score: totalSimilarity / queryWords.length,
+  };
+}
+
+async function getRestaurantNameRows() {
+  if (restaurantNameRows && Date.now() < restaurantNameRowsExpires) {
+    return restaurantNameRows;
+  }
+  if (!restaurantNameRowsPromise) {
+    restaurantNameRowsPromise = Restaurant.find({}, "name rating total_reviews")
+      .lean()
+      .then((rows) => {
+        restaurantNameRows = rows;
+        restaurantNameRowsExpires = Date.now() + 10 * 60 * 1000;
+        return rows;
+      })
+      .finally(() => {
+        restaurantNameRowsPromise = null;
+      });
+  }
+  return restaurantNameRowsPromise;
+}
+
+async function findNameLookup(message) {
+  const query = extractRestaurantNameQuery(message);
+  const queryWords = NAME_WORDS(query);
+  const hasUppercaseName = /\p{Lu}{2,}/u.test(message);
+  const hasLookupCue = NAME_LOOKUP_CUE.test(normalizeSearch(message));
+  const looksLikeNameLookup =
+    (queryWords.length >= 2 && (hasLookupCue || hasUppercaseName)) ||
+    (queryWords.length === 1 && queryWords[0].length >= 4 && (hasLookupCue || hasUppercaseName));
+
+  if (!looksLikeNameLookup) return null;
+
+  const rows = await getRestaurantNameRows();
+  const ranked = rows
+    .map((row) => ({ row, match: scoreRestaurantName(query, row.name || "") }))
+    .filter((item) => item.match)
+    .sort(
+      (a, b) =>
+        b.match.coverage - a.match.coverage ||
+        b.match.score - a.match.score ||
+        b.match.exactWords - a.match.exactWords ||
+        (b.row.total_reviews || 0) - (a.row.total_reviews || 0)
+    );
+
+  const exact = ranked.find((item) => item.match.exactWords === queryWords.length);
+  if (exact) return { type: "exact", query, restaurantId: exact.row._id };
+
+  const suggestions = ranked
+    .filter((item) => item.match.coverage >= 0.66 && item.match.score >= 0.6)
+    .slice(0, 4);
+  if (suggestions.length > 0) {
+    return {
+      type: "suggestion",
+      query,
+      restaurantIds: suggestions.map((item) => item.row._id),
+    };
+  }
+
+  return { type: "not_found", query };
+}
 
 const STOP_WORDS = new Set([
   "tôi", "mình", "bạn", "cho", "hỏi", "tìm", "kiếm", "quán", "ăn", "nhà", "hàng",
@@ -25,7 +140,7 @@ function extractKeywords(text) {
 }
 
 function wantsNearby(text) {
-  return /(gần đây|quanh đây|gần nhất|gần mình|gần tôi|nearby|xung quanh)/i.test(text);
+  return /(gần đây|quanh đây|gần nhất|gần mình|gần tôi|nearby|near me|xung quanh)/i.test(text);
 }
 
 async function findRelevantRestaurants(message, userLocation) {
@@ -70,7 +185,7 @@ async function findRelevantRestaurants(message, userLocation) {
       ];
     }
 
-    restaurants = await Restaurant.find(geoQuery, projection).limit(6).lean();
+    return Restaurant.find(geoQuery, projection).limit(4).lean();
   }
 
   if (restaurants.length === 0 && keywords.length > 0) {
@@ -130,13 +245,6 @@ function formatRestaurantsForClient(restaurants) {
 
 export const chatWithAI = async (req, res) => {
   try {
-    const apiKey = process.env.GROQ_API_KEY?.trim();
-    if (!apiKey) {
-      return res.status(503).json({
-        message: "YumAI chưa được cấu hình trên máy chủ.",
-      });
-    }
-
     const rawMessage = typeof req.body?.message === "string" ? req.body.message.trim() : "";
     if (!rawMessage) {
       return res.status(400).json({ message: "Vui lòng nhập nội dung câu hỏi." });
@@ -145,10 +253,133 @@ export const chatWithAI = async (req, res) => {
       return res.status(400).json({ message: "Câu hỏi tối đa 500 ký tự." });
     }
 
+    const confirmation = req.body?.restaurantConfirmation;
+    if (confirmation?.action === "reject") {
+      return res.json({
+        reply: "Không sao nhé. Bạn nhập lại tên quán hoặc thêm khu vực/chi nhánh để mình tìm chính xác hơn.",
+        restaurants: [],
+      });
+    }
+
+    if (confirmation?.action === "accept") {
+      if (!/^[a-f\d]{24}$/i.test(String(confirmation.restaurantId || ""))) {
+        return res.status(400).json({ message: "Mã quán không hợp lệ." });
+      }
+
+      const restaurant = await Restaurant.findById(confirmation.restaurantId, {
+        name: 1,
+        category: 1,
+        district: 1,
+        rating: 1,
+        total_reviews: 1,
+        image_url: 1,
+        reviews: { $slice: 3 },
+      }).lean();
+
+      if (!restaurant) {
+        return res.status(404).json({ message: "Quán này không còn trong dữ liệu YumPath." });
+      }
+
+      const reviewLines = (restaurant.reviews || [])
+        .map((review) => (review.content || "").trim())
+        .filter(Boolean)
+        .slice(0, 3);
+      const reviewSummary = reviewLines.length
+        ? `\nMột vài nhận xét trên YumPath:\n${reviewLines.map((review) => `• ${review.slice(0, 180)}`).join("\n")}`
+        : "\nYumPath hiện chưa lưu nội dung review cụ thể cho quán này.";
+
+      return res.json({
+        reply: `Đúng rồi, đây là ${restaurant.name}${restaurant.district ? ` ở ${restaurant.district}` : ""}. Quán được đánh giá ${Number(restaurant.rating || 0).toFixed(1)} sao từ ${Number(restaurant.total_reviews || 0)} lượt đánh giá.${reviewSummary}`,
+        restaurants: formatRestaurantsForClient([restaurant]),
+      });
+    }
+
     const history = Array.isArray(req.body?.history) ? req.body.history.slice(-6) : [];
     const userLocation = req.body?.userLocation || null;
+    const isNearbyRequest = wantsNearby(rawMessage);
+    const hasValidLocation =
+      userLocation &&
+      Number.isFinite(Number(userLocation.lat)) &&
+      Number.isFinite(Number(userLocation.lng));
 
-    const matchedRestaurants = await findRelevantRestaurants(rawMessage, userLocation);
+    if (isNearbyRequest && !hasValidLocation) {
+      return res.json({
+        reply: "Mình chưa lấy được vị trí của bạn. Bạn bật quyền vị trí hoặc nhập quận/phường để mình tìm quán gần đó nhé.",
+        restaurants: [],
+      });
+    }
+
+    if (isNearbyRequest) {
+      const nearbyRestaurants = await findRelevantRestaurants(rawMessage, userLocation);
+      if (nearbyRestaurants.length === 0) {
+        return res.json({
+          reply: "Mình chưa tìm được quán phù hợp trong bán kính 8 km. Bạn thử đổi khu vực hoặc tìm theo tên quận nhé.",
+          restaurants: [],
+        });
+      }
+
+      return res.json({
+        reply: `Đây là ${nearbyRestaurants.length} quán gần vị trí của bạn nhất trong bán kính 8 km:`,
+        restaurants: formatRestaurantsForClient(nearbyRestaurants),
+      });
+    }
+
+    const nameLookup = await findNameLookup(rawMessage);
+    if (nameLookup?.type === "not_found") {
+      return res.json({
+        reply: `Mình chưa tìm thấy quán “${nameLookup.query}” trong dữ liệu YumPath. Bạn kiểm tra lại tên hoặc gửi thêm khu vực/chi nhánh nhé.`,
+        restaurants: [],
+      });
+    }
+
+    if (nameLookup?.type === "suggestion") {
+      const candidates = await Restaurant.find({ _id: { $in: nameLookup.restaurantIds } }, {
+        name: 1,
+        category: 1,
+        district: 1,
+        rating: 1,
+        total_reviews: 1,
+        image_url: 1,
+      }).lean();
+      const candidatesById = new Map(candidates.map((candidate) => [String(candidate._id), candidate]));
+      const orderedCandidates = nameLookup.restaurantIds
+        .map((id) => candidatesById.get(String(id)))
+        .filter(Boolean);
+
+      if (orderedCandidates.length > 0) {
+        return res.json({
+          reply: `Có phải bạn đang nói đến quán “${orderedCandidates[0].name}” không? Nếu chưa đúng, chọn một trong các quán có tên gần giống bên dưới nhé.`,
+          restaurants: formatRestaurantsForClient(orderedCandidates),
+          clarification: { type: "restaurant_name" },
+        });
+      }
+
+      return res.json({
+        reply: "Mình chưa tìm thấy quán khớp với tên bạn nhập trong dữ liệu YumPath. Bạn kiểm tra lại tên hoặc gửi thêm khu vực/chi nhánh nhé.",
+        restaurants: [],
+      });
+    }
+
+    const matchedRestaurants = nameLookup?.type === "exact"
+      ? await Restaurant.find({ _id: nameLookup.restaurantId }, {
+          name: 1,
+          category: 1,
+          district: 1,
+          rating: 1,
+          total_reviews: 1,
+          image_url: 1,
+          location: 1,
+          reviews: { $slice: 2 },
+        }).lean()
+      : await findRelevantRestaurants(rawMessage, userLocation);
+
+    const apiKey = process.env.GROQ_API_KEY?.trim();
+    if (!apiKey) {
+      return res.status(503).json({
+        message: "YumAI chưa được cấu hình trên máy chủ.",
+      });
+    }
+
     const contextData = formatRestaurantsForPrompt(matchedRestaurants);
 
     const systemInstruction = [

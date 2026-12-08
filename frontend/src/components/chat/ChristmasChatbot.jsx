@@ -182,7 +182,7 @@ function getOptionalLocation() {
         });
       },
       () => resolve(null),
-      { timeout: 2000, maximumAge: 60000 }
+      { timeout: 8000, maximumAge: 60000 }
     );
   });
 }
@@ -226,7 +226,7 @@ export default function ChristmasChatbot() {
     setIsLoading(true);
 
     try {
-      const needsLocation = /(gần đây|quanh đây|gần nhất|xung quanh|nearby)/i.test(text);
+      const needsLocation = /(gần đây|quanh đây|gần nhất|gần mình|gần tôi|xung quanh|nearby|near me)/i.test(text);
       const userLocation = needsLocation ? await getOptionalLocation() : null;
 
       const history = nextMessages
@@ -249,6 +249,7 @@ export default function ChristmasChatbot() {
         restaurants: Array.isArray(res.data?.restaurants)
           ? res.data.restaurants
           : [],
+        clarification: res.data?.clarification || null,
       };
 
       setMessages((prev) => [...prev, botMsg]);
@@ -266,6 +267,59 @@ export default function ChristmasChatbot() {
           isError: true,
         },
       ]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleRestaurantConfirmation = async (message, selectedRestaurant = null) => {
+    if (isLoading || message.clarification?.resolved) return;
+
+    const accepted = Boolean(selectedRestaurant);
+    const choiceText = accepted ? `Chọn quán ${selectedRestaurant.name}` : "Không phải quán nào";
+    const userMsg = {
+      id: `user-${Date.now()}`,
+      role: "user",
+      text: choiceText,
+      restaurants: [],
+    };
+    const nextMessages = messages
+      .map((item) => item.id === message.id
+        ? { ...item, clarification: { ...item.clarification, resolved: true } }
+        : item)
+      .concat(userMsg);
+
+    setMessages(nextMessages);
+    setIsLoading(true);
+
+    try {
+      const history = nextMessages
+        .filter((item) => item.id !== "welcome")
+        .slice(-6, -1)
+        .map((item) => ({ role: item.role, text: item.text }));
+      const res = await chatAPI.sendMessage({
+        message: choiceText,
+        history,
+        restaurantConfirmation: {
+          action: accepted ? "accept" : "reject",
+          restaurantId: selectedRestaurant?._id || null,
+        },
+      });
+
+      setMessages((prev) => [...prev, {
+        id: `bot-${Date.now()}`,
+        role: "model",
+        text: res.data?.reply || "Mình chưa tìm được thông tin phù hợp, bạn thử hỏi lại nhé!",
+        restaurants: Array.isArray(res.data?.restaurants) ? res.data.restaurants : [],
+      }]);
+    } catch (error) {
+      setMessages((prev) => [...prev, {
+        id: `err-${Date.now()}`,
+        role: "model",
+        text: error.response?.data?.message || "YumAI đang bận, bạn thử gửi lại sau vài giây nhé ❄️",
+        restaurants: [],
+        isError: true,
+      }]);
     } finally {
       setIsLoading(false);
     }
@@ -365,44 +419,66 @@ export default function ChristmasChatbot() {
                   {!isUser && msg.restaurants && msg.restaurants.length > 0 && (
                     <div className="mt-2 w-full max-w-[92%] space-y-1.5">
                       {msg.restaurants.map((r) => (
-                        <Link
-                          key={r._id}
-                          to={`/restaurant/${r._id}`}
-                          onClick={() => setIsOpen(false)}
-                          className="flex items-center gap-2.5 p-2 rounded-xl bg-white hover:bg-[#FFFDF5] border border-[#083D77]/12 hover:border-[#F95738] shadow-xs transition-all group"
-                        >
-                          {r.image_url ? (
-                            <img
-                              src={r.image_url}
-                              alt={r.name}
-                              className="w-11 h-11 rounded-lg object-cover shrink-0 bg-[#EBEBD3]"
-                              loading="lazy"
-                            />
-                          ) : (
-                            <div className="w-11 h-11 rounded-lg bg-[#EAF4FC] flex items-center justify-center shrink-0">
-                              <OlafAvatar className="w-8 h-8" />
-                            </div>
-                          )}
+                        <div key={r._id} className="flex items-center gap-2">
+                          <Link
+                            to={`/restaurant/${r._id}`}
+                            onClick={() => setIsOpen(false)}
+                            className="flex min-w-0 flex-1 items-center gap-2.5 p-2 rounded-xl bg-white hover:bg-[#FFFDF5] border border-[#083D77]/12 hover:border-[#F95738] shadow-xs transition-all group"
+                          >
+                            {r.image_url ? (
+                              <img
+                                src={r.image_url}
+                                alt={r.name}
+                                className="w-11 h-11 rounded-lg object-cover shrink-0 bg-[#EBEBD3]"
+                                loading="lazy"
+                              />
+                            ) : (
+                              <div className="w-11 h-11 rounded-lg bg-[#EAF4FC] flex items-center justify-center shrink-0">
+                                <OlafAvatar className="w-8 h-8" />
+                              </div>
+                            )}
 
-                          <div className="min-w-0 flex-1">
-                            <p className="text-xs font-bold text-[#083D77] group-hover:text-[#F95738] truncate transition-colors">
-                              {r.name}
-                            </p>
-                            <div className="flex items-center gap-2 text-[11px] text-[#083D77]/75 mt-0.5">
-                              <span className="inline-flex items-center gap-0.5 font-semibold text-[#EE964B]">
-                                <Star className="w-3 h-3 fill-[#F4D35E] text-[#EE964B]" />
-                                {Number(r.rating || 0).toFixed(1)}
-                              </span>
-                              {r.district && (
-                                <span className="inline-flex items-center gap-0.5 truncate">
-                                  <MapPin className="w-3 h-3 shrink-0 text-[#F95738]" />
-                                  <span className="truncate">{r.district}</span>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-bold text-[#083D77] group-hover:text-[#F95738] truncate transition-colors">
+                                {r.name}
+                              </p>
+                              <div className="flex items-center gap-2 text-[11px] text-[#083D77]/75 mt-0.5">
+                                <span className="inline-flex items-center gap-0.5 font-semibold text-[#EE964B]">
+                                  <Star className="w-3 h-3 fill-[#F4D35E] text-[#EE964B]" />
+                                  {Number(r.rating || 0).toFixed(1)}
                                 </span>
-                              )}
+                                {r.district && (
+                                  <span className="inline-flex items-center gap-0.5 truncate">
+                                    <MapPin className="w-3 h-3 shrink-0 text-[#F95738]" />
+                                    <span className="truncate">{r.district}</span>
+                                  </span>
+                                )}
+                              </div>
                             </div>
-                          </div>
-                        </Link>
+                          </Link>
+                          {msg.clarification?.type === "restaurant_name" && (
+                            <button
+                              type="button"
+                              disabled={isLoading || msg.clarification.resolved}
+                              onClick={() => handleRestaurantConfirmation(msg, r)}
+                              aria-label={`Chọn ${r.name}`}
+                              className="shrink-0 rounded-xl bg-[#083D77] px-3 py-2 text-xs font-semibold text-white hover:bg-[#0A4B91] disabled:opacity-50 cursor-pointer"
+                            >
+                              Chọn
+                            </button>
+                          )}
+                        </div>
                       ))}
+                      {msg.clarification?.type === "restaurant_name" && (
+                        <button
+                          type="button"
+                          disabled={isLoading || msg.clarification.resolved}
+                          onClick={() => handleRestaurantConfirmation(msg)}
+                          className="mt-1 rounded-full border border-[#083D77]/20 bg-white px-3 py-1.5 text-xs font-semibold text-[#083D77] hover:bg-[#FAF8F0] disabled:opacity-50 cursor-pointer"
+                        >
+                          Không phải quán nào
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
