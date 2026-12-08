@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router-dom"
 import _Map_Filter from "@/components/map/_Map_Filter"
 import _Map_MapArea from "@/components/map/_Map_MapArea"
 import _Map_RoutePanel from "@/components/map/_Map_RoutePanel"
+import NearbyRestaurantImage from "@/components/map/NearbyRestaurantImage"
 import { MAP_FOOD_CATEGORIES } from "@/constants/mapOptions"
 import { usePlacesSearch } from "@/hooks/usePlacesSearch"
 import { useUserLocation } from "@/hooks/useUserLocation"
@@ -219,14 +220,10 @@ function MapPageContent({ initialQuery, targetCoords, targetPlaceId }) {
                             : "border-regal-navy/10 bg-beige/25 hover:border-royal-gold"}`}
                       >
                         <div className="shrink-0 self-stretch w-24 bg-beige rounded-md overflow-hidden">
-                          <img
-                            src={place.image || "/images/default-restaurant.png"}
+                          <NearbyRestaurantImage
+                            restaurantId={place.id}
+                            src={place.image}
                             alt=""
-                            loading="lazy"
-                            onError={(event) => {
-                              event.currentTarget.onerror = null
-                              event.currentTarget.src = "/images/default-restaurant.png"
-                            }}
                             className="h-full w-full object-cover"
                           />
                         </div>

@@ -16,10 +16,7 @@ export const formatMapPlaces = (data = []) => data
   })
   .map((place, index) => {
     const id = place._id?.$oid ?? place._id ?? `${place.name}-${index}`
-    const reviewImages = (place.reviews || []).flatMap((review) => review.images || []).filter(img => typeof img === "string" && img.trim())
-    const validReviewImage = reviewImages.find(img => !img.includes("gps-cs-s"))
-    const rawImage = place.image_url || validReviewImage || ""
-    const image = (rawImage && !rawImage.includes("gps-cs-s")) ? rawImage : (validReviewImage || rawImage || "")
+    const image = place.image_url || place.reviews?.find((review) => review.images?.length)?.images[0] || ""
 
     return {
       id,

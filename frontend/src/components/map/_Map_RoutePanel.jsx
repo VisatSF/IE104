@@ -1,7 +1,6 @@
 import { ArrowLeft, Car, Footprints, MapPin, ArrowUpRight, Star } from "lucide-react";
 import { Link } from "react-router-dom";
-
-const FALLBACK_FOOD_IMAGE = "/images/default-restaurant.png";
+import NearbyRestaurantImage from "@/components/map/NearbyRestaurantImage";
 
 export default function _Map_RoutePanel({ route, onStopDirections }) {
   // Chuẩn hóa thời gian, khoảng cách và thông tin đích để hiển thị.
@@ -12,7 +11,7 @@ export default function _Map_RoutePanel({ route, onStopDirections }) {
   const rating = Number(place.rating || 0).toFixed(1);
   const reviewCount = Number(place.reviewCount || place.total_reviews || 0);
   const category = place.category || place.foodType || "Quán ăn";
-  const imageUrl = place.image || place.image_url || FALLBACK_FOOD_IMAGE;
+  const imageUrl = place.image || place.image_url || "";
   const drivingMinutes = Math.max(1, Math.round((route?.durationSeconds || 0) / 60));
   const walkingMinutes = Math.max(1, Math.round((route?.distanceMeters || 0) / 80));
   const distanceKm = ((route?.distanceMeters || 0) / 1000).toFixed(1);
@@ -118,13 +117,10 @@ export default function _Map_RoutePanel({ route, onStopDirections }) {
         {/* Thẻ xem nhanh thông tin Quán ăn */}
         <div className="p-3 text-regal-navy bg-white border border-white/20 rounded-xl shadow-md">
           <div className="relative h-24 mb-2.5 bg-gray-100 rounded-lg overflow-hidden">
-            <img
+            <NearbyRestaurantImage
+              restaurantId={destinationId}
               src={imageUrl}
               alt={destinationName}
-              onError={(e) => {
-                e.currentTarget.onerror = null;
-                e.currentTarget.src = FALLBACK_FOOD_IMAGE;
-              }}
               className="size-full object-cover"
             />
             {category && (
