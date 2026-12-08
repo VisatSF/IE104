@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  ChevronLeft,
+  ChevronRight,
   MapPin,
   RotateCcw,
   Send,
@@ -196,6 +198,14 @@ export default function ChristmasChatbot() {
 
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
+  const quickPromptsRef = useRef(null);
+
+  const scrollQuickPrompts = (direction) => {
+    quickPromptsRef.current?.scrollBy({
+      left: direction * 180,
+      behavior: "smooth",
+    });
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -516,18 +526,40 @@ export default function ChristmasChatbot() {
 
           {/* Quick Prompts */}
           <div className="px-3 pt-2 pb-1 bg-white/80 border-t border-[#083D77]/10">
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {QUICK_PROMPTS.map((prompt) => (
-                <button
-                  key={prompt}
-                  type="button"
-                  disabled={isLoading}
-                  onClick={() => sendPrompt(prompt)}
-                  className="shrink-0 text-xs px-3 py-1.5 rounded-full bg-[#FAF8F0] hover:bg-[#FFF0EC] text-[#083D77] border border-[#083D77]/15 hover:border-[#F95738] hover:text-[#F95738] transition-colors cursor-pointer disabled:opacity-50"
-                >
-                  {prompt}
-                </button>
-              ))}
+            <div className="flex min-w-0 items-center gap-1">
+              <button
+                type="button"
+                aria-label="Lướt câu hỏi gợi ý sang trái"
+                onClick={() => scrollQuickPrompts(-1)}
+                className="flex size-7 shrink-0 items-center justify-center rounded-full text-[#083D77]/70 hover:bg-[#083D77]/10 hover:text-[#083D77]"
+              >
+                <ChevronLeft className="size-4" />
+              </button>
+              <div
+                ref={quickPromptsRef}
+                aria-label="Câu hỏi gợi ý"
+                className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto overscroll-x-contain scroll-smooth snap-x snap-mandatory touch-pan-x pb-2 [scrollbar-width:thin] [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-regal-navy/30 [&::-webkit-scrollbar-track]:bg-transparent"
+              >
+                {QUICK_PROMPTS.map((prompt) => (
+                  <button
+                    key={prompt}
+                    type="button"
+                    disabled={isLoading}
+                    onClick={() => sendPrompt(prompt)}
+                    className="shrink-0 snap-start text-xs px-3 py-1.5 rounded-full bg-[#FAF8F0] hover:bg-[#FFF0EC] text-[#083D77] border border-[#083D77]/15 hover:border-[#F95738] hover:text-[#F95738] transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    {prompt}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                aria-label="Lướt câu hỏi gợi ý sang phải"
+                onClick={() => scrollQuickPrompts(1)}
+                className="flex size-7 shrink-0 items-center justify-center rounded-full text-[#083D77]/70 hover:bg-[#083D77]/10 hover:text-[#083D77]"
+              >
+                <ChevronRight className="size-4" />
+              </button>
             </div>
           </div>
 

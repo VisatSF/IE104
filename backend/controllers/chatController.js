@@ -2,6 +2,8 @@ import Restaurant from "../models/Restaurant.js";
 import { normalizeSearch, typoDistance } from "../utils/fuzzySearch.js";
 
 const DEFAULT_GROQ_MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
+const CHAT_NEARBY_RADIUS_KM = 2;
+const CHAT_NEARBY_RADIUS_METERS = CHAT_NEARBY_RADIUS_KM * 1000;
 const GROQ_MODELS = [...new Set([
   DEFAULT_GROQ_MODEL,
   "openai/gpt-oss-20b",
@@ -489,7 +491,7 @@ async function findRelevantRestaurants(message, userLocation, forceNearby = fals
       location: {
         $near: {
           $geometry: { type: "Point", coordinates: [lng, lat] },
-          $maxDistance: 8000,
+          $maxDistance: CHAT_NEARBY_RADIUS_METERS,
         },
       },
     };
@@ -703,13 +705,13 @@ export const chatWithAI = async (req, res) => {
       const nearbyRestaurants = await findRelevantRestaurants(rawMessage, userLocation, true);
       if (nearbyRestaurants.length === 0) {
         return res.json({
-          reply: "Mình chưa tìm được quán phù hợp trong bán kính 8 km. Bạn thử đổi khu vực hoặc tìm theo tên quận nhé.",
+          reply: `Mình chưa tìm được quán phù hợp trong bán kính ${CHAT_NEARBY_RADIUS_KM} km. Bạn thử đổi khu vực hoặc tìm theo tên quận nhé.`,
           restaurants: [],
         });
       }
 
       return res.json({
-        reply: `Đây là ${nearbyRestaurants.length} quán gần vị trí của bạn nhất trong bán kính 8 km:`,
+        reply: `Đây là ${nearbyRestaurants.length} quán gần vị trí của bạn nhất trong bán kính ${CHAT_NEARBY_RADIUS_KM} km:`,
         restaurants: formatRestaurantsForClient(nearbyRestaurants),
       });
     }
