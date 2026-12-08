@@ -130,10 +130,10 @@ function formatRestaurantsForClient(restaurants) {
 
 export const chatWithAI = async (req, res) => {
   try {
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
     if (!apiKey) {
       return res.status(503).json({
-        message: "Trợ lý AI chưa được cấu hình GEMINI_API_KEY trên máy chủ.",
+        message: "YumAI chưa được cấu hình trên máy chủ.",
       });
     }
 
@@ -183,35 +183,45 @@ export const chatWithAI = async (req, res) => {
       },
     ];
 
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-      DEFAULT_GEMINI_MODEL
-    )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const modelsToTry = [...new Set([DEFAULT_GEMINI_MODEL, "gemini-2.0-flash"])];
+    let geminiRes = null;
+    let geminiData = null;
 
-    const geminiRes = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        systemInstruction: {
-          parts: [{ text: systemInstruction }],
-        },
-        contents,
-        generationConfig: {
-          temperature: 0.4,
-          maxOutputTokens: 600,
-          responseMimeType: "application/json",
-        },
-      }),
-    });
+    for (const modelName of modelsToTry) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+        modelName
+      )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-    const geminiData = await geminiRes.json();
+      geminiRes = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{ text: systemInstruction }],
+          },
+          contents,
+          generationConfig: {
+            temperature: 0.4,
+            maxOutputTokens: 600,
+            responseMimeType: "application/json",
+          },
+        }),
+      });
+
+      geminiData = await geminiRes.json();
+
+      if (geminiRes.ok || geminiRes.status !== 404) {
+        break;
+      }
+    }
 
     if (!geminiRes.ok) {
-      console.error("Gemini API Error:", geminiRes.status, geminiData);
+      console.error("YumAI API Error:", geminiRes.status, geminiData);
       const isQuota = geminiRes.status === 429;
       return res.status(isQuota ? 429 : 502).json({
         message: isQuota
-          ? "Trợ lý AI đang hơi quá tải lượt hỏi miễn phí, bạn thử lại sau vài giây nhé!"
-          : "Không thể kết nối tới Gemini AI lúc này, vui lòng thử lại sau.",
+          ? "YumAI đang hơi quá tải lượt hỏi, bạn thử lại sau vài giây nhé!"
+          : "Không thể kết nối tới YumAI lúc này, vui lòng thử lại sau.",
       });
     }
 
