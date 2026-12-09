@@ -12,6 +12,7 @@
 - **Cộng đồng (Feed):** Đăng bài viết chia sẻ địa điểm ăn uống kèm nhiều hình ảnh (lưu trữ trên Cloudinary), tương tác thích (like) và bình luận.
 - **Yêu thích (Favorites):** Lưu lại các quán ăn và bài viết yêu thích vào tài khoản cá nhân.
 - **Xác thực & Hồ sơ người dùng:** Đăng ký, đăng nhập bằng JWT, cập nhật hồ sơ cá nhân, ảnh đại diện và xem trang cá nhân công khai.
+- **YumAI:** Trợ lý ẩm thực và hướng dẫn sử dụng, mở khóa sau khi đăng nhập.
 
 ---
 
@@ -166,6 +167,7 @@ Chi tiết các endpoint xem thêm tại [backend/README.md](backend/README.md).
 - **Users (`/api/users`):** Cập nhật hồ sơ, quản lý quán ăn và bài viết yêu thích.
 - **Restaurants (`/api/restaurants`):** Danh sách quán ăn, quán nổi bật, chi tiết quán, tìm quán lân cận (`/nearby`), bộ lọc (`/meta/filters`).
 - **Posts (`/api/posts`):** Xem feed bài viết, đăng bài kèm ảnh, thích, bình luận, xóa bài viết.
+- **YumAI (`/api/chat`):** Chat với trợ lý AI bằng phiên đăng nhập hợp lệ.
 
 ---
 

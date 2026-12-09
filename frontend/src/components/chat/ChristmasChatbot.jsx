@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { chatAPI } from "@/services/api";
+import { useAuth } from "@/context/AuthContext";
 
 const INITIAL_BOT_MESSAGE = {
   id: "welcome",
@@ -192,6 +193,7 @@ function getOptionalLocation() {
 }
 
 export default function ChristmasChatbot() {
+  const { isAuthenticated, openLoginModal, logout } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([INITIAL_BOT_MESSAGE]);
   const [input, setInput] = useState("");
@@ -200,6 +202,13 @@ export default function ChristmasChatbot() {
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
   const quickPromptsRef = useRef(null);
+
+  const handleAuthenticationError = (error) => {
+    if (error.response?.status === 401) {
+      logout();
+      openLoginModal();
+    }
+  };
 
   const scrollQuickPrompts = (direction) => {
     quickPromptsRef.current?.scrollBy({
@@ -224,6 +233,10 @@ export default function ChristmasChatbot() {
   const sendPrompt = async (rawText) => {
     const text = rawText.trim();
     if (!text || isLoading) return;
+    if (!isAuthenticated) {
+      openLoginModal();
+      return;
+    }
 
     const userMsg = {
       id: `user-${Date.now()}`,
@@ -272,6 +285,7 @@ export default function ChristmasChatbot() {
 
       setMessages((prev) => [...prev, botMsg]);
     } catch (error) {
+      handleAuthenticationError(error);
       const errMsg =
         error.response?.data?.message ||
         "YumAI đang bận hoặc máy chủ vừa khởi động lại, bạn thử gửi lại sau vài giây nhé ❄️";
@@ -292,6 +306,10 @@ export default function ChristmasChatbot() {
 
   const handleRestaurantConfirmation = async (message, selectedRestaurant = null) => {
     if (isLoading || message.clarification?.resolved) return;
+    if (!isAuthenticated) {
+      openLoginModal();
+      return;
+    }
 
     const accepted = Boolean(selectedRestaurant);
     const choiceText = accepted ? `Chọn quán ${selectedRestaurant.name}` : "Không phải quán nào";
@@ -331,6 +349,7 @@ export default function ChristmasChatbot() {
         restaurants: Array.isArray(res.data?.restaurants) ? res.data.restaurants : [],
       }]);
     } catch (error) {
+      handleAuthenticationError(error);
       setMessages((prev) => [...prev, {
         id: `err-${Date.now()}`,
         role: "model",
@@ -412,6 +431,22 @@ export default function ChristmasChatbot() {
           {/* Fluffy snow bank divider */}
           <SnowBankHeader />
 
+          {!isAuthenticated ? (
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 px-7 text-center">
+              <p className="text-sm leading-relaxed text-[#083D77]">
+                Đăng nhập để trò chuyện với YumAI, tìm quán và nhận gợi ý phù hợp với bạn.
+              </p>
+              <button
+                type="button"
+                onClick={openLoginModal}
+                className="rounded-xl bg-[#F95738] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#e04326]"
+              >
+                Đăng nhập để dùng YumAI
+              </button>
+              <p className="text-xs text-[#083D77]/60">Bạn chưa có tài khoản? Có thể tạo tài khoản miễn phí.</p>
+            </div>
+          ) : (
+            <>
           {/* Messages Area */}
           <div className="flex-1 overflow-y-auto overflow-x-hidden px-3.5 py-3 space-y-3.5 bg-[#FAF8F0]">
             {messages.map((msg) => {
@@ -588,6 +623,8 @@ export default function ChristmasChatbot() {
               <Send className="w-4 h-4" />
             </button>
           </form>
+            </>
+          )}
         </div>
       )}
 

@@ -83,6 +83,9 @@ Server sẽ chạy tại: `http://localhost:5000`
 * `POST /api/posts/:id/comment` - Bình luận bài viết.
 * `DELETE /api/posts/:id` - Xóa bài viết (chỉ tác giả hoặc admin).
 
+### 🤖 5. YumAI (`/api/chat`)
+* `POST /api/chat` - Gửi câu hỏi cho YumAI (bắt buộc Bearer token đăng nhập).
+
 ## Cập nhật giới hạn kết quả ngày 10 tháng 11 năm 2026
 
 - API danh sách quán, bản đồ, quán nổi bật, nearby và bài viết không còn trần số lượng kết quả cố định.

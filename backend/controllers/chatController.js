@@ -37,7 +37,8 @@ const NAME_QUERY_FILLERS = new Set([
   "toi", "minh", "ban", "cho", "hoi", "tim", "kiem", "quan", "nha", "hang",
   "xem", "review", "danh", "gia", "thong", "tin", "ten", "nay", "no", "do",
   "ve", "nao", "giup", "nhe", "nha", "la", "co", "khong", "muon", "biet",
-  "restaurant", "the", "nao", "gi",
+  "dua", "ra", "hay", "liet", "ke", "sach", "nhan", "xet", "bai", "danhgia",
+  "restaurant", "the", "nao", "gi", "give", "show", "list", "about", "please", "of",
   "gan", "day", "nhat", "xung", "quanh", "nearby", "near", "me", "vi", "tri", "nguoi",
   // Common branch labels that users often include in parentheses.
   "본점",
@@ -127,6 +128,13 @@ function asksForCategoryList(message) {
 
 function getApplicationGuide(message) {
   const normalized = normalizeSearch(message);
+  if (/\b(ban la ai|ban la gi|ban ten gi|ten ban la gi|ten cua ban la gi|ban la yumai|ban lam gi|ban co the lam gi|who are you|what are you)\b/.test(normalized)) {
+    return {
+      reply: "Mình là YumAI, trợ lý ẩm thực của YumPath. Mình có thể tìm quán ăn, tra review đang có trong dữ liệu YumPath và hướng dẫn bạn sử dụng các tính năng của ứng dụng.",
+      restaurants: [],
+    };
+  }
+
   const page = findAppPage(normalized);
   const wantsNavigation = APP_NAVIGATION_CUE.test(normalized);
   const asksHow = APP_HELP_CUE.test(normalized);
@@ -339,9 +347,46 @@ let restaurantNameRowsPromise = null;
 function extractRestaurantNameQuery(message) {
   const withoutParenthetical = String(message).replace(/\([^)]*\)/g, " ");
   const tokens = NAME_WORDS(withoutParenthetical).filter(
-    (token) => token.length > 1 && !NAME_QUERY_FILLERS.has(token)
+    (token) => token.length > 1 && !/^\d+$/.test(token) && !NAME_QUERY_FILLERS.has(token)
   );
   return tokens.join(" ");
+}
+
+function getRequestedReviewCount(message) {
+  const normalized = normalizeSearch(message);
+  const match = normalized.match(/\b(\d{1,3})\s*(?:reviews?|danh gia|nhan xet)\b/);
+  if (!match) return 0;
+  const count = Number(match[1]);
+  return count > 0 ? Math.min(count, 10) : 0;
+}
+
+function formatRequestedReviews(restaurant, requestedCount) {
+  const reviews = (restaurant.reviews || [])
+    .filter((review) => typeof review.content === "string" && review.content.trim())
+    .slice(0, requestedCount);
+  const location = restaurant.district ? ` ở ${restaurant.district}` : "";
+
+  if (!reviews.length) {
+    return `Mình tìm thấy ${restaurant.name}${location}, nhưng YumPath hiện chưa lưu nội dung review cho quán này.`;
+  }
+
+  const reviewList = reviews.map((review, index) => {
+    const reviewer = review.reviewer_name?.trim();
+    const rating = review.rating?.trim();
+    const details = [reviewer, rating].filter(Boolean).join(" · ");
+    const content = review.content.trim();
+    const excerpt = content.length > 500 ? `${content.slice(0, 497).trimEnd()}...` : content;
+    return `${index + 1}. ${details ? `${details}\n` : ""}${excerpt}`;
+  });
+  const countNote = reviews.length < requestedCount
+    ? `YumPath hiện chỉ có ${reviews.length} review với nội dung để hiển thị.`
+    : `Đây là ${reviews.length} review đang có trong YumPath.`;
+
+  return `${countNote} của ${restaurant.name}${location} (đánh giá chung ${Number(restaurant.rating || 0).toFixed(1)} sao):\n\n${reviewList.join("\n\n")}`;
+}
+
+function notFoundRestaurantReply(query) {
+  return `Mình chưa tìm thấy “${query}” trong dữ liệu YumPath. YumPath hiện lưu review theo từng quán ăn; nếu bạn muốn xem review của một quán nằm trong địa điểm này, gửi tên quán cụ thể nhé.`;
 }
 
 function scoreRestaurantName(query, name) {
@@ -719,6 +764,7 @@ export const chatWithAI = async (req, res) => {
     const nameLookup = intent === "restaurant_lookup"
       ? await findNameLookup(restaurantQuery || rawMessage, true)
       : null;
+    const requestedReviewCount = getRequestedReviewCount(rawMessage);
     if (intent === "restaurant_lookup" && !nameLookup) {
       return res.json({
         reply: "Bạn cho mình tên quán muốn xem review nhé, mình sẽ tìm trong dữ liệu YumPath.",
@@ -727,7 +773,7 @@ export const chatWithAI = async (req, res) => {
     }
     if (nameLookup?.type === "not_found") {
       return res.json({
-        reply: `Mình chưa tìm thấy quán “${nameLookup.query}” trong dữ liệu YumPath. Bạn kiểm tra lại tên hoặc gửi thêm khu vực/chi nhánh nhé.`,
+        reply: notFoundRestaurantReply(nameLookup.query),
         restaurants: [],
       });
     }
@@ -769,9 +815,16 @@ export const chatWithAI = async (req, res) => {
           total_reviews: 1,
           image_url: 1,
           location: 1,
-          reviews: { $slice: 2 },
+          reviews: { $slice: requestedReviewCount || 2 },
         }).lean()
       : await findRelevantRestaurants(rawMessage, userLocation);
+
+    if (requestedReviewCount > 0 && nameLookup?.type === "exact" && matchedRestaurants[0]) {
+      return res.json({
+        reply: formatRequestedReviews(matchedRestaurants[0], requestedReviewCount),
+        restaurants: formatRestaurantsForClient(matchedRestaurants),
+      });
+    }
 
     const contextData = formatRestaurantsForPrompt(matchedRestaurants);
 
